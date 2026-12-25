@@ -90,7 +90,10 @@
     [data-theme="dark"] .inv-card { background:#161514; }
     [data-theme="dark"] .inv-card-value { color: var(--text); }
     [data-theme="dark"] .inv-notes { background:#161514; }
-    [data-theme="dark"] .sponsor-item { background:#161514; border-color:var(--border); }
+    /* Loga mají často černé písmo na průhledném pozadí — na tmavé kartě by
+       zmizela, proto zůstávají karty sponzorů světlé i v tmavém režimu
+       (tlumeně, aby v noci neoslňovaly) */
+    [data-theme="dark"] .sponsor-item { background:#e9e7e3; border-color:#3a3835; }
     [data-theme="dark"] .startlist-header { background:#111110; }
     [data-theme="dark"] tbody tr:hover { background:#2a1a18; }
     [data-theme="dark"] .admin-btn { background:#1c1b1a; color:var(--sub); border-color:var(--border); }
@@ -531,7 +534,7 @@
     }
     .settings-drawer-title { font-size: 15px; font-weight: 700; color: var(--text); }
     .settings-drawer-body { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
-    .settings-drawer-body .history-panel { margin: 0; }
+    .settings-drawer-body .history-panel { margin: 0; flex-shrink: 0; } /* vysoký panel profilu se nesmí stlačit */
     /* Panely v zásuvce se roztáhnou celé — scrolluje jen zásuvka samotná
        (vnořený scroll uvnitř scrollu se špatně ovládá) */
     .settings-drawer-body .history-body { max-height: none; overflow: visible; }
@@ -691,6 +694,9 @@
       border-radius: 10px;
       padding: 20px 16px;
     }
+    /* <picture> (WebP se záložním PNG) nemá vlastní box — rozvržení
+       (flex v hlavičce, kartách i u sponzorů) řídí přímo obrázek */
+    picture { display: contents; }
     .sponsor-img {
       max-height: 180px;
       max-width: 240px;
@@ -998,6 +1004,59 @@
     }
 
 
+
+    /* ── PROFILY SOUTĚŽÍ (admin panel v zásuvce nastavení) ── */
+    .prof-wrap { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .prof-hint { font-size: 12px; color: var(--sub); line-height: 1.5; }
+    .prof-section-title { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+    .prof-switch, .prof-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .prof-switch-btn {
+      font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+      padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer; transition: all .15s;
+    }
+    .prof-switch-btn:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
+    .prof-switch-btn.active { background: #dcfce7; border-color: #86efac; color: #166534; cursor: default; }
+    [data-theme="dark"] .prof-switch-btn.active { background: #0f2a18; border-color: #166534; color: #86efac; }
+    .prof-tab {
+      font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--sub); cursor: pointer;
+    }
+    .prof-tab.active { background: var(--surface); color: var(--text); border-color: var(--text); }
+    .prof-tab-live { font-size: 10px; font-weight: 700; color: #16a34a; margin-left: 4px; }
+    #profForm { display: flex; flex-direction: column; gap: 14px; }
+    .prof-field { display: flex; flex-direction: column; gap: 4px; }
+    .prof-label { font-size: 12px; font-weight: 600; color: var(--text); }
+    .prof-field-hint { font-size: 11px; color: var(--muted); line-height: 1.45; }
+    .prof-field-hint code { font-family: 'DM Mono', monospace; font-size: 11px; background: var(--bg); padding: 1px 4px; border-radius: 3px; }
+    .admin-input.prof-input { width: 100%; box-sizing: border-box; }
+    textarea.prof-input { resize: vertical; line-height: 1.5; font-family: 'DM Sans', sans-serif; }
+    .prof-rows { display: flex; flex-direction: column; gap: 8px; }
+    .prof-row { display: grid; grid-template-columns: 140px 1fr auto; gap: 6px; align-items: start; }
+    .prof-row-btns { display: flex; gap: 4px; }
+    .prof-row-btns button:disabled { opacity: .35; cursor: default; }
+    .prof-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--border); padding-top: 12px; }
+    .prof-msg { font-size: 12px; font-weight: 600; }
+    .prof-msg.ok { color: #16a34a; }
+    .prof-msg.warn { color: #b45309; }
+    @media (max-width: 560px) {
+      .prof-row { grid-template-columns: 1fr; }
+    }
+    /* Náhled pozvánky přes celou obrazovku (nad zásuvkou nastavení) */
+    .prof-preview {
+      position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.5);
+      display: none; overflow-y: auto; padding: 24px 12px;
+    }
+    .prof-preview.open { display: block; }
+    .prof-preview-box { max-width: 760px; margin: 0 auto; background: var(--bg); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,.3); }
+    .prof-preview-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; background: #fffbeb; border-bottom: 1px solid #fde68a;
+      font-size: 13px; font-weight: 600; color: #92620a;
+    }
+    [data-theme="dark"] .prof-preview-bar { background: #1e1800; border-color: #4a3800; }
+    .prof-preview .phase-banner { margin: 20px auto; }
 
     /* ── VIDITELNOST (fáze soutěže) ── */
     .phase-banner {
@@ -1464,13 +1523,13 @@
 
 <header class="header">
   <div class="header-inner">
-    <img src="images/logo_nadpis_1.png" alt="Znak SDH Častohostice" class="header-logo-img" />
+    <picture><source srcset="images/logo_nadpis_1.webp" type="image/webp" /><img src="images/logo_nadpis_1.png" alt="Znak SDH Častohostice" class="header-logo-img" /></picture>
     <div class="header-text">
       <div class="header-title">SDH Častohostice</div>
-      <div class="header-subtitle">13. ročník Noční soutěže</div>
-      <div class="header-date">17. července 2026</div>
+      <div class="header-subtitle" id="headerSubtitle">13. ročník Noční soutěže</div>
+      <div class="header-date" id="headerDate">17. července 2026</div>
     </div>
-    <img src="images/logo_nadpis_2.png" alt="Znak okresu" class="header-logo-img" />
+    <picture><source srcset="images/logo_nadpis_2.webp" type="image/webp" /><img src="images/logo_nadpis_2.png" alt="Znak okresu" class="header-logo-img" /></picture>
   </div>
 </header>
 
@@ -1534,6 +1593,7 @@
     <button class="admin-btn" onclick="toggleSettingsDrawer()" title="Zavřít">✕</button>
   </div>
   <div class="settings-drawer-body">
+    <div class="history-panel" id="profilePanel" style="display:none"></div>
     <div class="history-panel" id="countdownPanel" style="display:none"></div>
     <div class="history-panel" id="annPanel" style="display:none"></div>
     <div class="history-panel" id="tvPanel" style="display:none"></div>
@@ -1549,28 +1609,52 @@
   <div class="sponsors-title">Děkujeme sponzorům soutěže</div>
   <div class="sponsors-grid">
     <div class="sponsor-item">
-      <img src="images/model.png" alt="MODEL" class="sponsor-img" />
+      <picture>
+        <source srcset="images/model.webp" type="image/webp" />
+        <img src="images/model.png" alt="MODEL" class="sponsor-img" loading="lazy" decoding="async" />
+      </picture>
     </div>
     <div class="sponsor-item">
-      <img src="images/rhea.png" alt="Rhea Holding" class="sponsor-img" />
+      <picture>
+        <source srcset="images/rhea.webp" type="image/webp" />
+        <img src="images/rhea.png" alt="Rhea Holding" class="sponsor-img" loading="lazy" decoding="async" />
+      </picture>
     </div>
     <div class="sponsor-item">
-      <img src="images/obec.png" alt="Obec Častohostice" class="sponsor-img" />
+      <picture>
+        <source srcset="images/obec.webp" type="image/webp" />
+        <img src="images/obec.png" alt="Obec Častohostice" class="sponsor-img" loading="lazy" decoding="async" />
+      </picture>
     </div>
     <div class="sponsor-item">
-      <img src="images/sok.png" alt="SOK stavební" class="sponsor-img" />
+      <picture>
+        <source srcset="images/sok.webp" type="image/webp" />
+        <img src="images/sok.png" alt="SOK stavební" class="sponsor-img" loading="lazy" decoding="async" />
+      </picture>
     </div>
     <div class="sponsor-item">
-      <img src="images/jeneral.png" alt="Jan Jenerál - elektro revize" class="sponsor-img" />
+      <picture>
+        <source srcset="images/jeneral.webp" type="image/webp" />
+        <img src="images/jeneral.png" alt="Jan Jenerál - elektro revize" class="sponsor-img" loading="lazy" decoding="async" />
+      </picture>
     </div>
     <div class="sponsor-item">
-      <img src="images/hobza.png" alt="Karel Hobza - lesnické práce" class="sponsor-img" />
+      <picture>
+        <source srcset="images/hobza.webp" type="image/webp" />
+        <img src="images/hobza.png" alt="Karel Hobza - lesnické práce" class="sponsor-img" loading="lazy" decoding="async" />
+      </picture>
     </div>
     <div class="sponsor-item">
-      <img src="images/kominictvi.png" alt="Kominictví Ivan Hes" class="sponsor-img" />
+      <picture>
+        <source srcset="images/kominictvi.webp" type="image/webp" />
+        <img src="images/kominictvi.png" alt="Kominictví Ivan Hes" class="sponsor-img" loading="lazy" decoding="async" />
+      </picture>
     </div>
     <div class="sponsor-item">
-      <img src="images/nechvatal.png" alt="Nechvátal" class="sponsor-img" />
+      <picture>
+        <source srcset="images/nechvatal.webp" type="image/webp" />
+        <img src="images/nechvatal.png" alt="Nechvátal" class="sponsor-img" loading="lazy" decoding="async" />
+      </picture>
     </div>
   </div>
   <div style="margin-top:20px; font-size:12px; color:var(--muted); text-align:center;">Copyright &copy; 2026 Martin Bergl</div>
@@ -1885,6 +1969,444 @@ function renderCountdownDisplay(el) {
   }</div>`;
 }
 
+// ── PROFILY SOUTĚŽÍ ───────────────────────────────────
+// Každá ze soutěží má připravenou vlastní hlavičku a pozvánku. Profily
+// jsou v uzlu config/profiles/{id}, aktivní profil v config/activeProfile.
+// Výchozí texty níže platí, dokud profil v databázi neexistuje — a také
+// jako záchrana, kdyby se uzel config nenačetl (stránka nezůstane prázdná).
+// Přepnutí profilu mění jen to, co je kolem listiny — data, časy ani
+// finále se ho netýkají.
+const PROFILE_IDS = ['nocni', 'detska'];
+const PROFILE_FIELDS = ['name', 'subtitle', 'startAt', 'fee', 'image', 'highlight', 'notes'];
+const EMPTY_PROFILE = { name: '', subtitle: '', startAt: '', fee: '', image: '', rows: [], highlight: '', notes: '' };
+const DEFAULT_PROFILES = {
+  nocni: {
+    name: 'Noční soutěž',
+    subtitle: '13. ročník Noční soutěže',
+    startAt: '2026-07-17T22:00',
+    fee: '200,- Kč\ndružstvo / kategorie',
+    image: 'images/zabka.png',
+    rows: [
+      { label: 'Místo konání', value: 'Hasičský areál Častohostice' },
+      { label: 'Kategorie',    value: 'PS Speciál – Muži a Ženy\nPS 12 – Muži' },
+      { label: 'Program',      value: 'do 21:30 hod. příjezd a prezentace družstev\n22:00 hod. začátek soutěže' },
+      { label: 'Pravidla',     value: 'Dle pravidel Jihlavské OPEN ligy\nCelá soutěž na 2B, hadice B65, C42 povoleny\nMožnost zapůjčení 2 závodníků' },
+      { label: 'Rezervace',    value: 'Dle rezervace na [www.firesport.eu](https://www.firesport.eu/soutez-asastohostice-16119.html), dále podle příjezdu\nSoutěž je otevřená do startu posledního družstva' },
+      { label: 'Ocenění',      value: 'Věcné ceny\nPoháry pro první tři družstva v každé kategorii\nVítězové obdrží Putovní poháry (PS Speciál)' },
+    ],
+    highlight: '🏆 Pět nejlepších časů + jeden losovaný útok postoupí do finále **o velký sud piva** 🍺',
+    notes: 'Občerstvení zajištěno\nInformace: **603 531 914** – V. Nesiba\nNa Vaši účast se těší SDH Častohostice',
+  },
+  detska: {
+    name: 'Dětská soutěž',
+    subtitle: 'O pohár starostky obce',
+    startAt: '',
+    fee: '',
+    image: 'images/zabka.png',
+    rows: [
+      { label: 'Místo konání', value: 'Hasičský areál Častohostice' },
+      { label: 'Kategorie',    value: 'Mladší děti\nStarší děti' },
+    ],
+    highlight: '',
+    notes: 'Na Vaši účast se těší SDH Častohostice',
+  },
+};
+
+// Poslední známý stav uzlu config — z localStorage, aby se po načtení
+// stránky neukázala na okamžik hlavička jiné soutěže (a fungovalo to offline)
+let siteConfig = (() => {
+  try { return JSON.parse(localStorage.getItem('sdh-config') || 'null'); } catch { return null; }
+})();
+
+// Sjednotí profil z databáze: chybějící klíče doplní prázdné, řádky
+// pozvánky převede na pole (Firebase vrací pole s dírami nebo objekt)
+function normalizeProfile(raw) {
+  const src = raw || {};
+  const p = {};
+  PROFILE_FIELDS.forEach(k => { p[k] = String(src[k] ?? ''); });
+  const rows = Array.isArray(src.rows) ? src.rows
+    : (src.rows && typeof src.rows === 'object' ? Object.values(src.rows) : []);
+  p.rows = rows.filter(Boolean).map(r => ({ label: String(r.label ?? ''), value: String(r.value ?? '') }));
+  return p;
+}
+
+function getProfile(id) {
+  const stored = siteConfig?.profiles?.[id];
+  return normalizeProfile(stored || DEFAULT_PROFILES[id] || EMPTY_PROFILE);
+}
+
+function activeProfileId() {
+  const id = siteConfig?.activeProfile;
+  return PROFILE_IDS.includes(id) ? id : 'nocni';
+}
+
+function activeProfile() { return getProfile(activeProfileId()); }
+
+// Datum, den a čas zahájení se počítají ze začátku soutěže (startAt),
+// takže se při novém ročníku mění na jediném místě
+function profileStartDate(p) {
+  if (!p.startAt) return null;
+  const d = new Date(p.startAt);
+  return isNaN(d) ? null : d;
+}
+function profileDateText(p) {
+  const d = profileStartDate(p);
+  return d ? d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+}
+function profileWeekday(p) {
+  const d = profileStartDate(p);
+  if (!d) return '';
+  const w = d.toLocaleDateString('cs-CZ', { weekday: 'long' });
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+function profileTimeText(p) {
+  const d = profileStartDate(p);
+  return d ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} hod.` : '';
+}
+
+// Text z profilu do HTML: nejdřív esc() (žádné vlastní HTML neprojde),
+// pak [text](https://adresa) jako odkaz, **tučně** a zalomení řádků
+function fmtProfileText(s) {
+  return esc(s)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
+function renderHeader() {
+  const p = activeProfile();
+  const sub = document.getElementById('headerSubtitle');
+  const dt  = document.getElementById('headerDate');
+  if (sub) sub.textContent = p.subtitle;
+  if (dt) {
+    const t = profileDateText(p);
+    dt.textContent = t;
+    dt.style.display = t ? '' : 'none';
+  }
+}
+
+// Obrázky, ke kterým je ve složce images i menší WebP verze. Jen u nich se
+// použije <picture> — u WebP, které neexistuje, by prohlížeč na PNG nepřešel.
+const WEBP_IMAGES = new Set(['logo_nadpis_1', 'logo_nadpis_2', 'zabka', 'startovne', 'termin', 'zahajeni']);
+
+// <img> pro obrázek z images/ — WebP se záložním PNG, pokud WebP existuje.
+// attrs jsou pevné atributy z kódu; cesta (i z profilu) jde přes esc().
+function imgHtml(src, attrs) {
+  const m = /^images\/([\w-]+)\.png$/.exec(src);
+  const img = `<img src="${esc(src)}" ${attrs} />`;
+  return m && WEBP_IMAGES.has(m[1])
+    ? `<picture><source srcset="images/${m[1]}.webp" type="image/webp" />${img}</picture>`
+    : img;
+}
+
+// Pozvánka pro návštěvníky — stejná funkce kreslí i náhled v adminu
+function buildInvitationHtml(p, { withCountdown = true } = {}) {
+  const card = (icon, label, value) => `
+      <div class="inv-card">
+        <div class="inv-card-icon">${imgHtml(`images/${icon}.png`, `alt="${label}" style="width:50px;height:50px;object-fit:contain;"`)}</div>
+        <div class="inv-card-label">${label}</div>
+        <div class="inv-card-value">${value}</div>
+      </div>`;
+  const date = profileDateText(p);
+  const time = profileTimeText(p);
+  const cards = [];
+  if (date) cards.push(card('termin', 'Termín', `${esc(profileWeekday(p))}<br>${esc(date)}`));
+  if (time) cards.push(card('zahajeni', 'Zahájení', esc(time)));
+  if (p.fee.trim()) cards.push(card('startovne', 'Startovné', fmtProfileText(p.fee.trim())));
+
+  const rows = p.rows.filter(r => r.label.trim() || r.value.trim()).map(r => `
+      <div class="inv-row">
+        <span class="inv-label">${esc(r.label.trim())}${r.label.trim() ? ':' : ''}</span>
+        <span class="inv-value">${fmtProfileText(r.value.trim())}</span>
+      </div>`).join('');
+
+  const notes = p.notes.split('\n').map(s => s.trim()).filter(Boolean)
+    .map(s => `<p>${fmtProfileText(s)}</p>`).join('');
+  const highlight = p.highlight.trim()
+    ? `<p class="inv-finale-note">${fmtProfileText(p.highlight.trim())}</p>` : '';
+
+  return `<div class="phase-banner">
+    ${p.image.trim() ? imgHtml(p.image.trim(), 'alt="" class="inv-top-img"') : ''}
+    <div class="inv-header">
+      <p class="inv-org">Sbor dobrovolných hasičů Častohostice</p>
+      <p class="inv-sub">si Vás dovoluje pozvat na</p>
+      <h1 class="inv-title">${esc(p.subtitle)}</h1>
+    </div>
+    ${cards.length ? `<div class="inv-cards" style="grid-template-columns:repeat(${cards.length},1fr)">${cards.join('')}</div>` : ''}
+    ${rows ? `<div class="inv-table">${rows}</div>` : ''}
+    ${highlight || notes ? `<div class="inv-notes">${highlight}${notes}</div>` : ''}
+    ${withCountdown ? `<div class="inv-countdown-wrap">
+      <div class="inv-countdown-label">DO ZAČÁTKU SOUTĚŽE ZBÝVÁ</div>
+      <div id="countdownDisplay"></div>
+    </div>` : ''}
+  </div>`;
+}
+
+// ── ADMIN PANEL PROFILŮ ──
+let _profileEditId = null;   // který profil je otevřený ve formuláři
+let _profileDirty  = false;  // rozpracované neuložené změny ve formuláři
+
+function renderProfilePanel() {
+  const panel = document.getElementById('profilePanel');
+  if (!panel) return;
+  if (!isAdmin) {
+    panel.style.display = 'none'; panel.innerHTML = '';
+    _profileEditId = null; _profileDirty = false;
+    return;
+  }
+  panel.style.display = '';
+  // Rozpracovaný formulář snapshot z Firebase nepřepíše — obnoví se jen
+  // stav aktivního profilu a přepínač
+  if (_profileDirty && document.getElementById('profForm')) {
+    updateProfileStatus();
+    return;
+  }
+  const wasOpen = document.getElementById('profBody')?.classList.contains('open');
+  if (!_profileEditId) _profileEditId = activeProfileId();
+  panel.innerHTML = `
+    <div class="history-header" onclick="toggleProfileAccordion()" style="cursor:pointer;user-select:none;">
+      <span class="history-title">🏷️ Profil soutěže</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span id="profStatus" style="font-size:12px;font-weight:500;color:#16a34a"></span>
+        <span class="history-toggle" id="profToggleIcon">${wasOpen ? '▲ skrýt' : '▼ upravit'}</span>
+      </div>
+    </div>
+    <div class="history-body ${wasOpen ? 'open' : ''}" id="profBody">
+      <div class="prof-wrap">
+        <div class="prof-hint">
+          Profil určuje hlavičku stránky a pozvánku, kterou návštěvníci vidí před zveřejněním výsledků.
+          Přepnutím profilu se startovní listina ani časy nemění.
+        </div>
+        <div class="prof-section-title">Aktivní soutěž na webu</div>
+        <div class="prof-switch" id="profSwitch"></div>
+        <div class="prof-section-title">Upravit profil</div>
+        <div class="prof-tabs" id="profTabs"></div>
+        <div id="profForm">${profileFormHtml(getProfile(_profileEditId))}</div>
+        <div class="prof-actions">
+          <button class="countdown-admin-btn" onclick="saveProfileForm()">✓ Uložit profil</button>
+          <button class="countdown-admin-btn" onclick="previewProfile()">👁 Náhled pozvánky</button>
+          <button class="countdown-admin-btn clear" onclick="resetProfileForm()">↺ Výchozí texty</button>
+          <span class="prof-msg" id="profMsg"></span>
+        </div>
+      </div>
+    </div>`;
+  updateProfileStatus();
+}
+
+// Části panelu, které se obnovují vždy (i při rozpracovaném formuláři)
+function updateProfileStatus() {
+  const activeId = activeProfileId();
+  const status = document.getElementById('profStatus');
+  if (status) status.textContent = `● ${getProfile(activeId).name || activeId}`;
+  const sw = document.getElementById('profSwitch');
+  if (sw) sw.innerHTML = PROFILE_IDS.map(id => {
+    const name = esc(getProfile(id).name || id);
+    return id === activeId
+      ? `<button class="prof-switch-btn active" disabled>✓ ${name}</button>`
+      : `<button class="prof-switch-btn" onclick="activateProfile('${id}')">Přepnout na: ${name}</button>`;
+  }).join('');
+  const tabs = document.getElementById('profTabs');
+  if (tabs) tabs.innerHTML = PROFILE_IDS.map(id =>
+    `<button class="prof-tab ${id === _profileEditId ? 'active' : ''}" onclick="selectProfileTab('${id}')">${esc(getProfile(id).name || id)}${id === activeId ? ' <span class="prof-tab-live">aktivní</span>' : ''}</button>`
+  ).join('');
+}
+
+function profileFormHtml(p) {
+  const field = (label, hint, input) => `
+    <label class="prof-field">
+      <span class="prof-label">${label}</span>
+      ${input}
+      ${hint ? `<span class="prof-field-hint">${hint}</span>` : ''}
+    </label>`;
+  const text = (k, ph = '') => `<input type="text" class="admin-input prof-input" data-k="${k}" value="${esc(p[k])}" placeholder="${esc(ph)}" oninput="markProfileDirty()" />`;
+  const area = (k, rows, ph = '') => `<textarea class="admin-input prof-input" data-k="${k}" rows="${rows}" placeholder="${esc(ph)}" oninput="markProfileDirty()">${esc(p[k])}</textarea>`;
+  const rowsHtml = p.rows.map((r, i) => `
+    <div class="prof-row">
+      <input type="text" class="admin-input prof-input" data-f="label" value="${esc(r.label)}" placeholder="Popisek" oninput="markProfileDirty()" />
+      <textarea class="admin-input prof-input" data-f="value" rows="${Math.max(1, r.value.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 46)), 0))}" placeholder="Obsah (každý řádek zvlášť)" oninput="markProfileDirty()">${esc(r.value)}</textarea>
+      <div class="prof-row-btns">
+        <button class="hi-undo" title="Posunout nahoru" onclick="profileRowMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="hi-undo" title="Posunout dolů" onclick="profileRowMove(${i},1)" ${i === p.rows.length - 1 ? 'disabled' : ''}>↓</button>
+        <button class="hi-undo" title="Odebrat řádek" onclick="profileRowRemove(${i})" style="color:var(--red)">✕</button>
+      </div>
+    </div>`).join('');
+  const derived = profileStartDate(p)
+    ? `Ukáže se: ${esc(profileWeekday(p))} ${esc(profileDateText(p))}, zahájení ${esc(profileTimeText(p))}.`
+    : 'Bez data se v hlavičce ani v pozvánce termín nezobrazí.';
+  return `
+    ${field('Název profilu', 'Jen pro přepínač v adminu.', text('name', 'např. Noční soutěž'))}
+    ${field('Nadpis soutěže', 'Ukáže se v hlavičce, v pozvánce a jako název v archivu.', text('subtitle', 'např. 14. ročník Noční soutěže'))}
+    ${field('Začátek soutěže', derived + ' Z něj se počítá datum v hlavičce, termín, zahájení a odpočet.',
+      `<input type="datetime-local" class="admin-input prof-input" data-k="startAt" value="${esc(p.startAt)}" oninput="markProfileDirty()" />`)}
+    ${field('Startovné', '', area('fee', 2, 'např. 200,- Kč\ndružstvo / kategorie'))}
+    ${field('Obrázek nad pozvánkou', 'Cesta k souboru ve složce images, prázdné = bez obrázku.', text('image', 'images/zabka.png'))}
+    <div class="prof-field">
+      <span class="prof-label">Řádky pozvánky</span>
+      <div class="prof-rows">${rowsHtml || '<span class="prof-field-hint">Zatím žádné řádky.</span>'}</div>
+      <div><button class="hi-undo" onclick="profileRowAdd()">+ Přidat řádek</button></div>
+    </div>
+    ${field('Zvýrazněné oznámení', 'Žlutý rámeček nad poznámkami (např. finále). Prázdné = nezobrazí se.', area('highlight', 2))}
+    ${field('Poznámky pod pozvánkou', 'Každý řádek je samostatný odstavec.', area('notes', 4))}
+    <div class="prof-field-hint">Formátování: <code>**tučně**</code>, odkaz <code>[text](https://adresa)</code>.</div>`;
+}
+
+// Načte hodnoty z formuláře (pro uložení, náhled i úpravy řádků)
+function collectProfileForm() {
+  const form = document.getElementById('profForm');
+  if (!form) return getProfile(_profileEditId);
+  const raw = {};
+  PROFILE_FIELDS.forEach(k => { raw[k] = form.querySelector(`[data-k="${k}"]`)?.value ?? ''; });
+  raw.rows = [...form.querySelectorAll('.prof-row')].map(r => ({
+    label: r.querySelector('[data-f="label"]')?.value ?? '',
+    value: r.querySelector('[data-f="value"]')?.value ?? '',
+  }));
+  return normalizeProfile(raw);
+}
+
+function redrawProfileForm(p) {
+  const form = document.getElementById('profForm');
+  if (form) form.innerHTML = profileFormHtml(p);
+}
+
+function markProfileDirty() {
+  _profileDirty = true;
+  const msg = document.getElementById('profMsg');
+  if (msg) { msg.textContent = 'Neuložené změny'; msg.className = 'prof-msg warn'; }
+}
+
+function profileRowAdd() {
+  const p = collectProfileForm();
+  p.rows.push({ label: '', value: '' });
+  redrawProfileForm(p);
+  markProfileDirty();
+  const labels = document.querySelectorAll('#profForm .prof-row [data-f="label"]');
+  labels[labels.length - 1]?.focus();
+}
+
+function profileRowMove(i, dir) {
+  const p = collectProfileForm();
+  const j = i + dir;
+  if (j < 0 || j >= p.rows.length) return;
+  [p.rows[i], p.rows[j]] = [p.rows[j], p.rows[i]];
+  redrawProfileForm(p);
+  markProfileDirty();
+}
+
+function profileRowRemove(i) {
+  const p = collectProfileForm();
+  p.rows.splice(i, 1);
+  redrawProfileForm(p);
+  markProfileDirty();
+}
+
+function selectProfileTab(id) {
+  if (id === _profileEditId) return;
+  if (_profileDirty && !confirm('Ve formuláři jsou neuložené změny. Zahodit je?')) return;
+  _profileEditId = id;
+  _profileDirty = false;
+  renderProfilePanel();
+}
+
+function toggleProfileAccordion() {
+  const body = document.getElementById('profBody');
+  const icon = document.getElementById('profToggleIcon');
+  if (!body) return;
+  const isOpen = body.classList.toggle('open');
+  if (icon) icon.textContent = isOpen ? '▲ skrýt' : '▼ upravit';
+}
+
+// Vrátí do formuláře výchozí texty z kódu — uloží se až tlačítkem Uložit
+function resetProfileForm() {
+  if (!confirm('Nahradit obsah formuláře výchozími texty? Do databáze se nic nezapíše, dokud profil neuložíš.')) return;
+  redrawProfileForm(normalizeProfile(DEFAULT_PROFILES[_profileEditId]));
+  markProfileDirty();
+}
+
+function saveProfileForm() {
+  const id = _profileEditId;
+  const p = collectProfileForm();
+  PROFILE_FIELDS.forEach(k => { p[k] = p[k].trim(); });
+  p.rows = p.rows
+    .map(r => ({ label: r.label.trim(), value: r.value.trim() }))
+    .filter(r => r.label || r.value);
+  if (!p.subtitle) { alert('Vyplň nadpis soutěže.'); return; }
+  if (!p.name) p.name = DEFAULT_PROFILES[id]?.name || id;
+
+  const startChanged = id === activeProfileId() && p.startAt && p.startAt !== countdownTarget;
+  // Příznak se shodí před zápisem — lokální snapshot přijde ještě před
+  // dokončením zápisu a má formulář překreslit už uloženými hodnotami
+  _profileDirty = false;
+  set(ref(db, `config/profiles/${id}`), p)
+    .then(() => {
+      const msg = document.getElementById('profMsg');
+      if (msg) { msg.textContent = '✓ Uloženo'; msg.className = 'prof-msg ok'; }
+      if (startChanged && confirm('Začátek aktivní soutěže se liší od odpočtu. Nastavit odpočet podle profilu?')) {
+        setCountdown(p.startAt);
+      }
+    })
+    .catch(e => {
+      console.error('Firebase saveProfile:', e);
+      _profileDirty = true;
+      alert('Profil se nepodařilo uložit: ' + e.message +
+        '\n\nPokud jde o „permission denied“, je potřeba ve Firebase povolit zápis do uzlu config.');
+    });
+}
+
+function activateProfile(id) {
+  if (!PROFILE_IDS.includes(id) || id === activeProfileId()) return;
+  const p = getProfile(id);
+  const msg = `Přepnout web na profil „${p.name || id}“?\n\n` +
+    `Návštěvníkům se změní hlavička a pozvánka` +
+    (p.startAt ? ' a odpočet se nastaví na začátek soutěže' : '') +
+    `.\nStartovní listina, časy ani finále se nemění.`;
+  if (!confirm(msg)) return;
+  set(ref(db, 'config/activeProfile'), id)
+    .then(() => { if (p.startAt) setCountdown(p.startAt); })
+    .catch(e => {
+      console.error('Firebase activateProfile:', e);
+      alert('Profil se nepodařilo přepnout: ' + e.message +
+        '\n\nPokud jde o „permission denied“, je potřeba ve Firebase povolit zápis do uzlu config.');
+    });
+}
+
+// Náhled pozvánky z rozpracovaného formuláře (admin pozvánku jinak nevidí)
+function previewProfile() {
+  const p = collectProfileForm();
+  let el = document.getElementById('profPreview');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'profPreview';
+    el.className = 'prof-preview';
+    el.addEventListener('click', e => { if (e.target === el) closeProfilePreview(); });
+    document.body.appendChild(el);
+  }
+  const date = profileDateText(p);
+  el.innerHTML = `
+    <div class="prof-preview-box">
+      <div class="prof-preview-bar">
+        <span>👁 Náhled: ${esc(p.name || _profileEditId)}${_profileDirty ? ' — včetně neuložených změn' : ''}</span>
+        <button class="admin-btn" onclick="closeProfilePreview()" title="Zavřít">✕</button>
+      </div>
+      <header class="header">
+        <div class="header-inner">
+          <picture><source srcset="images/logo_nadpis_1.webp" type="image/webp" /><img src="images/logo_nadpis_1.png" alt="" class="header-logo-img" /></picture>
+          <div class="header-text">
+            <div class="header-title">SDH Častohostice</div>
+            <div class="header-subtitle">${esc(p.subtitle)}</div>
+            ${date ? `<div class="header-date">${esc(date)}</div>` : ''}
+          </div>
+          <picture><source srcset="images/logo_nadpis_2.webp" type="image/webp" /><img src="images/logo_nadpis_2.png" alt="" class="header-logo-img" /></picture>
+        </div>
+      </header>
+      ${buildInvitationHtml(p, { withCountdown: false })}
+    </div>`;
+  el.classList.add('open');
+}
+
+function closeProfilePreview() {
+  document.getElementById('profPreview')?.classList.remove('open');
+}
+
 function setPhase(newPhase) {
   // Potvrzení před zveřejněním výsledků návštěvníkům
   if (newPhase === 'results' && phase === 'hidden') {
@@ -1963,86 +2485,8 @@ function renderPhaseBanner() {
     return;
   }
 
-  // Návštěvník
-  el.innerHTML = `<div class="phase-banner">
-    <img src="images/zabka.png" alt="" class="inv-top-img" />
-    <div class="inv-header">
-      <p class="inv-org">Sbor dobrovolných hasičů Častohostice</p>
-      <p class="inv-sub">si Vás dovoluje pozvat na</p>
-      <h1 class="inv-title">13. ročník Noční soutěže</h1>
-    </div>
-
-    <div class="inv-cards">
-      <div class="inv-card">
-        <div class="inv-card-icon"><img src="images/termin.png" alt="Termín" style="width:50px;height:50px;object-fit:contain;" /></div>
-        <div class="inv-card-label">Termín</div>
-        <div class="inv-card-value">Pátek<br>17. července 2026</div>
-      </div>
-      <div class="inv-card">
-        <div class="inv-card-icon"><img src="images/zahajeni.png" alt="Zahájení" style="width:50px;height:50px;object-fit:contain;" /></div>
-        <div class="inv-card-label">Zahájení</div>
-        <div class="inv-card-value">22:00 hod.</div>
-      </div>
-      <div class="inv-card">
-        <div class="inv-card-icon"><img src="images/startovne.png" alt="Startovné" style="width:50px;height:50px;object-fit:contain;" /></div>
-        <div class="inv-card-label">Startovné</div>
-        <div class="inv-card-value">200,- Kč<br>družstvo / kategorie</div>
-      </div>
-    </div>
-
-    <div class="inv-table">
-      <div class="inv-row">
-        <span class="inv-label">Místo konání:</span>
-        <span class="inv-value">Hasičský areál Častohostice</span>
-      </div>
-      <div class="inv-row">
-        <span class="inv-label">Kategorie:</span>
-        <span class="inv-value">
-          PS Speciál – Muži a Ženy<br>
-          PS 12 – Muži
-        </span>
-      </div>
-      <div class="inv-row">
-        <span class="inv-label">Program:</span>
-        <span class="inv-value">
-          do 21:30 hod. příjezd a prezentace družstev<br>
-          22:00 hod. začátek soutěže
-        </span>
-      </div>
-      <div class="inv-row">
-        <span class="inv-label">Pravidla:</span>
-        <span class="inv-value">
-          Dle pravidel Jihlavské OPEN ligy<br>
-          Celá soutěž na 2B, hadice B65, C42 povoleny<br>
-          Možnost zapůjčení 2 závodníků
-        </span>
-      </div>
-      <div class="inv-row">
-        <span class="inv-label">Rezervace:</span>
-        <span class="inv-value">Dle rezervace na <a href="https://www.firesport.eu/soutez-asastohostice-16119.html" target="_blank" rel="noopener">www.firesport.eu</a>, dále podle příjezdu<br>Soutěž je otevřená do startu posledního družstva</span>
-      </div>
-      <div class="inv-row">
-        <span class="inv-label">Ocenění:</span>
-        <span class="inv-value">
-          Věcné ceny<br>
-          Poháry pro první tři družstva v každé kategorii<br>
-          Vítězové obdrží Putovní poháry (PS Speciál)
-        </span>
-      </div>
-    </div>
-
-    <div class="inv-notes">
-      <p class="inv-finale-note">🏆 Pět nejlepších časů + jeden losovaný útok postoupí do finále <strong>o velký sud piva</strong> 🍺</p>
-      <p>Občerstvení zajištěno</p>
-      <p>Informace: <strong>603 531 914</strong> – V. Nesiba</p>
-      <p>Na Vaši účast se těší SDH Častohostice</p>
-    </div>
-
-    <div class="inv-countdown-wrap">
-      <div class="inv-countdown-label">DO ZAČÁTKU SOUTĚŽE ZBÝVÁ</div>
-      <div id="countdownDisplay"></div>
-    </div>
-  </div>`;
+  // Návštěvník — pozvánka podle aktivního profilu soutěže
+  el.innerHTML = buildInvitationHtml(activeProfile());
 
   const cdEl = document.getElementById('countdownDisplay');
   if (countdownTarget && cdEl) {
@@ -2081,13 +2525,33 @@ function restoreNull(val) {
 }
 
 // ── OPTIMALIZACE: načítání done jako objekt → Set ─────
-// done je uloženo jako { "1": true, "3": true } — převedeme na Set
+// done je uloženo jako { "1": true, "3": true } — převedeme na Set.
+// POZOR: Firebase SDK vrací objekt s čísly jako klíči jako POLE, pokud je
+// nejvyšší klíč menší než dvojnásobek počtu klíčů ({ "1": true } přijde
+// jako [díra, true]). Startovní číslo je pak INDEX, ne hodnota. Dřívější
+// val.map(Number) převáděl hodnoty — z true dělal 1 a z díry undefined,
+// který se při dalším načtení změnil v klíč "NaN".
 function parseDoneSnap(snap) {
   if (!snap.exists()) return new Set();
   const val = snap.val();
-  // Podpora starého formátu (pole) i nového (objekt)
-  if (Array.isArray(val)) return new Set(val.map(Number));
-  return new Set(Object.keys(val).map(Number));
+  const out = new Set();
+  const add = n => { if (isStartNum(n)) out.add(n); }; // jen konečná čísla
+  if (Array.isArray(val)) {
+    // forEach přeskakuje díry v poli
+    val.forEach((v, i) => {
+      if (v === true) add(i);                         // { "3": true } převedené na pole
+      else if (typeof v === 'number') add(v);         // starý formát: pole startovních čísel
+    });
+  } else {
+    // Nečíselné klíče ("NaN", "undefined" ze starých dat) se zahodí
+    Object.keys(val).forEach(k => add(Number(k)));
+  }
+  return out;
+}
+
+// Platné startovní číslo pro doneSet — jen konečné číslo, nic jiného
+function isStartNum(n) {
+  return typeof n === 'number' && Number.isFinite(n);
 }
 
 function hideOverlay() {
@@ -2225,6 +2689,8 @@ onAuthStateChanged(auth, user => {
     editLock = null;
     renderAdminBar();
     renderHistory();
+    renderProfilePanel();
+    renderPhaseBanner(); // návštěvník znovu uvidí pozvánku aktivního profilu
     // Zastav auto-logout timer
     stopAutoLogout();
     // Spusť visitor listenery
@@ -2335,6 +2801,7 @@ onAuthStateChanged(auth, user => {
       renderHistory();
     }).catch(e => console.error('Firebase history load error:', e));
     renderAdminBar();
+    renderProfilePanel();
   }
 });
 
@@ -3262,7 +3729,7 @@ function remapStartReferences(map) {
   doneSet.forEach(s => {
     const mapped = map[s] !== undefined ? map[s] : s;
     if (mapped !== s) doneChanged = true;
-    newDone.add(mapped);
+    if (isStartNum(mapped)) newDone.add(mapped);
   });
   if (doneChanged) { doneSet = newDone; saveDone(); }
 
@@ -3360,8 +3827,8 @@ function saveQuickTime(startNum) {
   // oba časy terčů, nebo je alespoň v jednom poli DSQ/NP
   const complete = (typeof v1 === 'number' && typeof v2 === 'number')
     || v1 === 'DSQ' || v1 === 'NP' || v2 === 'DSQ' || v2 === 'NP';
-  if (complete && !doneSet.has(startNum)) {
-    doneSet.add(startNum);
+  if (complete && isStartNum(row.start) && !doneSet.has(row.start)) {
+    doneSet.add(row.start);
     saveDone();
   }
   closeQuickTime();
@@ -3607,6 +4074,7 @@ function moveTeam(startNum, dir) {
 // ── DONE TOGGLE ───────────────────────────────────────
 function toggleDone(startNum) {
   if (!isAdmin) return;
+  if (!isStartNum(startNum)) { console.warn('toggleDone: neplatné startovní číslo', startNum); return; }
   const isDone = doneSet.has(startNum);
   isDone ? doneSet.delete(startNum) : doneSet.add(startNum);
   saveDone();
@@ -4125,14 +4593,17 @@ function toggleAnnAccordion() {
 // ── EXPORT JSON (archiv) ──────────────────────────────
 function exportJSON() {
   const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  const datestamp = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
-
+  // Název a datum soutěže z aktivního profilu — archiv tak dostane
+  // správný název bez ruční úpravy kódu
+  const profId = activeProfileId();
+  const prof   = activeProfile();
+  const year   = profileStartDate(prof)?.getFullYear() ?? now.getFullYear();
   const exportData = {
     meta: {
       exportDate: now.toISOString(),
-      event: '13. ročník Noční soutěže Častohostice',
-      date: '17. července 2026'
+      event: `${prof.subtitle || 'Soutěž'} Častohostice`,
+      date: profileDateText(prof),
+      profile: profId
     },
     data,
     done: Object.fromEntries([...doneSet].map(id => [String(id), true])),
@@ -4146,7 +4617,8 @@ function exportJSON() {
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
   a.href     = url;
-  a.download = `vysledky-castohostice_${datestamp}.json`;
+  // Stejný tvar názvu jako soubory ve složce archiv/ (např. vysledky-2026-nocni.json)
+  a.download = `vysledky-${year}-${profId}.json`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -4645,6 +5117,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     document.getElementById('settingsDrawer')?.classList.remove('open');
     document.getElementById('settingsOverlay')?.classList.remove('open');
+    closeProfilePreview();
   }
 });
 
@@ -4778,6 +5251,18 @@ async function tvRequestWakeLock() {
 
 // ── INIT ─────────────────────────────────────────────
 renderAdminBar();
+renderHeader(); // z profilu v localStorage, než dorazí data z Firebase
+
+// Profily soutěží: návštěvníci, televize i admin poslouchají uzel config.
+// Když se nenačte (výpadek, pravidla), zůstanou výchozí texty z kódu.
+onValue(ref(db, 'config'), snap => {
+  const val = snap.exists() ? snap.val() : null;
+  siteConfig = val ? { activeProfile: val.activeProfile ?? null, profiles: val.profiles ?? {} } : null;
+  try { localStorage.setItem('sdh-config', JSON.stringify(siteConfig)); } catch {}
+  renderHeader();
+  renderPhaseBanner();
+  renderProfilePanel();
+}, err => console.warn('Profily soutěží se nenačetly, platí výchozí texty:', err.message));
 if (TV_MODE) {
   document.body.classList.add('tv-mode');
   tvTick();
@@ -4858,6 +5343,17 @@ window.toggleTvAccordion = toggleTvAccordion;
 window.toggleSettingsDrawer = toggleSettingsDrawer;
 window.saveTvConfig = saveTvConfig;
 window.updateTvModeUI = updateTvModeUI;
+window.toggleProfileAccordion = toggleProfileAccordion;
+window.activateProfile     = activateProfile;
+window.selectProfileTab    = selectProfileTab;
+window.saveProfileForm     = saveProfileForm;
+window.resetProfileForm    = resetProfileForm;
+window.previewProfile      = previewProfile;
+window.closeProfilePreview = closeProfilePreview;
+window.markProfileDirty    = markProfileDirty;
+window.profileRowAdd       = profileRowAdd;
+window.profileRowMove      = profileRowMove;
+window.profileRowRemove    = profileRowRemove;
 window.updateAnnPreview = updateAnnPreview;
 window.publishAnn      = publishAnn;
 window.clearAnn        = clearAnn;

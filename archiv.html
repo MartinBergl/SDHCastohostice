@@ -48,6 +48,7 @@
     .header { background:var(--surface); border-bottom:1px solid var(--border); padding:24px 32px; }
     .header-inner { display:flex; align-items:center; justify-content:center; gap:24px; max-width:900px; margin:0 auto; }
     .header-logo-img { height:110px; width:auto; flex-shrink:0; }
+    picture { display: contents; } /* WebP se záložním PNG — rozvržení řídí obrázek */
     .header-text { text-align:center; flex:1; }
     .header-title { font-size:clamp(24px,3.5vw,40px); font-weight:800; color:#1a237e; letter-spacing:-0.5px; line-height:1.1; margin-bottom:8px; }
     [data-theme="dark"] .header-title { color:#7b9fd4; }
@@ -213,13 +214,13 @@
 
 <header class="header">
   <div class="header-inner">
-    <img src="images/logo_nadpis_1.png" alt="Znak SDH Častohostice" class="header-logo-img" />
+    <picture><source srcset="images/logo_nadpis_1.webp" type="image/webp" /><img src="images/logo_nadpis_1.png" alt="Znak SDH Častohostice" class="header-logo-img" /></picture>
     <div class="header-text">
       <div class="header-title">SDH Častohostice</div>
       <div class="header-subtitle">Archiv výsledků</div>
       <div class="header-date">Výsledky minulých soutěží</div>
     </div>
-    <img src="images/logo_nadpis_2.png" alt="Znak okresu" class="header-logo-img" />
+    <picture><source srcset="images/logo_nadpis_2.webp" type="image/webp" /><img src="images/logo_nadpis_2.png" alt="Znak okresu" class="header-logo-img" /></picture>
   </div>
 </header>
 
@@ -247,16 +248,10 @@
 //  Novou soutěž přidáš takto:
 //   1) vyexportuj JSON z hlavní aplikace (⬇ Export → JSON)
 //   2) nahraj ho do složky archiv/ v repozitáři
-//   3) přidej sem jeden řádek (nejnovější nahoru)
+//   3) přidej sem jeden řádek — roky od nejnovějšího, v rámci roku
+//      podle data konání (dětská soutěž v květnu před noční v červenci)
 // ─────────────────────────────────────────────────────
 const EVENTS = [
-  {
-    id: 'nocni-2026', year: 2026,
-    name: 'Noční soutěž Častohostice',
-    date: '17. července 2026',
-    note: 'Muži, Ženy, PS12',
-    file: 'archiv/vysledky-2026-nocni.json',
-  },
   {
     id: 'detska-2026', year: 2026,
     name: 'O pohár starostky obce Častohostice',
@@ -265,11 +260,25 @@ const EVENTS = [
     file: 'archiv/vysledky-2026-detska.json',
   },
   {
+    id: 'nocni-2026', year: 2026,
+    name: 'Noční soutěž Častohostice',
+    date: '17. července 2026',
+    note: 'Muži, Ženy, PS12',
+    file: 'archiv/vysledky-2026-nocni.json',
+  },
+  {
     id: 'detska-2025', year: 2025,
     name: 'O pohár starostky obce Častohostice',
     date: '10. května 2025',
     note: 'Dětská soutěž — Mladší a Starší děti',
     file: 'archiv/vysledky-2025-detska.json',
+  },
+  {
+    id: 'detska-2024', year: 2024,
+    name: 'O pohár starostky obce Častohostice',
+    date: '11. května 2024',
+    note: 'Dětská soutěž — Mladší a Starší děti',
+    file: 'archiv/vysledky-2024-detska.json',
   },
   {
     id: 'nocni-2024', year: 2024,
@@ -337,6 +346,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
 
 // Prázdná pozice ve startovní listině (prázdný název nebo samé pomlčky)
 const isEmptyTeam = d => !d.team || String(d.team).trim() === '' || /^-+$/.test(String(d.team).trim());
+
+// Starší ročníky přepsané z tabulek nemají startovní čísla (start: "")
+function hasStart(d) { return d.start !== '' && d.start !== null && d.start !== undefined; }
 
 // Výsledný čas = horší z obou terčů; DSQ/NP na kterémkoli terči ruší pokus
 function bestTime(d) {
@@ -577,7 +589,7 @@ function renderCategory(title, rows, isFinale = false) {
 
     return `<tr class="${rc}">
       <td style="width:52px"><span class="rank ${rankCls}">${rankTxt}</span></td>
-      <td style="width:56px;text-align:center"><span class="snum">${esc(d.start)}</span></td>
+      <td style="width:56px;text-align:center">${hasStart(d) ? `<span class="snum">${esc(d.start)}</span>` : ''}</td>
       <td><span class="tname">${esc(d.team)}</span></td>
       <td class="tcell ${c1best?'best':''}">${fmtTime(d.cas1)}</td>
       <td class="tcell ${c2best?'best':''}">${fmtTime(d.cas2)}</td>
@@ -596,7 +608,7 @@ function renderCategory(title, rows, isFinale = false) {
       <div class="rcard-rank">${rankTxt}</div>
       <div class="rcard-main">
         <div class="rcard-team">${esc(d.team)}</div>
-        <div class="rcard-sub">St. č. ${esc(d.start)}</div>
+        ${hasStart(d) ? `<div class="rcard-sub">St. č. ${esc(d.start)}</div>` : ''}
       </div>
       <div class="rcard-times">
         <div class="rcard-best">${bestStr ?? '—'}</div>
@@ -769,9 +781,12 @@ function toggleTheme() {
 
 // ── START ────────────────────────────────────────────
 renderEventList();
-// Otevři soutěž z odkazu (?akce=id), jinak nejnovější v seznamu
+// Otevři soutěž z odkazu (?akce=id), jinak nejnovější — poslední soutěž
+// nejnovějšího roku (v rámci roku je seznam seřazený podle data)
 const wanted = new URLSearchParams(location.search).get('akce');
-const initial = EVENTS.find(e => e.id === wanted) || EVENTS[0];
+const newestYear = EVENTS.length ? Math.max(...EVENTS.map(e => e.year)) : null;
+const initial = EVENTS.find(e => e.id === wanted)
+  || EVENTS.filter(e => e.year === newestYear).at(-1);
 if (initial) loadEvent(initial.id);
 </script>
 
