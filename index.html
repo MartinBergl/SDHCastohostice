@@ -1005,7 +1005,7 @@
 
 
 
-    /* ── ŽIVÝ PŘENOS (YouTube) ── */
+    /* ── ŽIVÝ PŘENOS (YouTube, Facebook) ── */
     .stream-section { max-width: 760px; margin: 24px auto 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
     .stream-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
     .stream-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); flex-shrink: 0; animation: streamPulse 1.6s ease-in-out infinite; }
@@ -1014,7 +1014,7 @@
     .stream-title { font-size: 15px; font-weight: 700; color: var(--text); }
     .stream-note { font-size: 12px; color: var(--sub); line-height: 1.4; }
     .stream-note a { color: inherit; }
-    .stream-btn { font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 1px solid #c4301f; background: #c4301f; color: #fff; cursor: pointer; white-space: nowrap; }
+    .stream-btn { font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 1px solid #c4301f; background: #c4301f; color: #fff; cursor: pointer; white-space: nowrap; text-decoration: none; }
     .stream-btn.close { background: transparent; color: var(--sub); border-color: var(--border); }
     .stream-player { position: relative; aspect-ratio: 16 / 9; background: #000; }
     .stream-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -1908,72 +1908,135 @@ function renderAnnouncement() {
   }
 }
 
-// ── ŽIVÝ PŘENOS (YouTube) ─────────────────────────────
-// Uzel config/stream: { videoId, active }. Ukládá se jen ID videa, ne celá
-// adresa — na stránku se tak nedostane nic jiného než přehrávač YouTube.
+// ── ŽIVÝ PŘENOS (YouTube, Facebook) ───────────────────
+// Uzel config/stream: { service, videoId, active }. Ukládá se jen služba a ID videa,
+// ne celá adresa — na stránku se tak nedostane nic jiného než jejich přehrávač.
+// Záznam bez service je z doby, kdy panel uměl jen YouTube.
 // Schválně se nedrží v localStorage: starý přenos by při načtení probliknul.
-let streamConfig = { videoId: '', active: false };
+const STREAM_SERVICES = {
+  youtube: {
+    isId:    v => /^[\w-]{11}$/.test(v),
+    link:    id => `https://www.youtube.com/watch?v=${id}`,
+    player:  id => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`,
+    from:    'z YouTube',
+    on:      'na YouTube',
+  },
+  facebook: {
+    isId:    v => /^\d{6,20}$/.test(v),
+    link:    id => `https://www.facebook.com/watch/?v=${id}`,
+    player:  id => `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(`https://www.facebook.com/video.php?v=${id}`)}&show_text=false&autoplay=true`,
+    from:    'z Facebooku',
+    on:      'na Facebooku',
+  },
+};
 
-const isVideoId = v => typeof v === 'string' && /^[\w-]{11}$/.test(v);
+let streamConfig = { service: 'youtube', videoId: '', active: false };
+
+const isVideoId = (service, v) => typeof v === 'string' && STREAM_SERVICES[service].isId(v);
 
 function normalizeStream(val) {
-  const videoId = isVideoId(val?.videoId) ? val.videoId : '';
-  return { videoId, active: !!videoId && val.active === true };
+  const service = val?.service === 'facebook' ? 'facebook' : 'youtube';
+  const videoId = isVideoId(service, val?.videoId) ? val.videoId : '';
+  return { service, videoId, active: !!videoId && val.active === true };
 }
 
-// ID videa z odkazu (sdílení, prohlížeč, YouTube Studio) nebo samotného ID; jinak null
-function parseYouTubeId(input) {
-  const s = String(input ?? '').trim();
-  if (isVideoId(s)) return s;
+// ID videa z adresy YouTube (sdílení, prohlížeč, YouTube Studio), jinak undefined
+function youTubeId(host, parts, u) {
+  if (host === 'youtu.be') return parts[0];
+  if (parts[0] === 'watch') return u.searchParams.get('v');
+  if (['live', 'embed', 'shorts', 'video'].includes(parts[0])) return parts[1];
+}
+
+// Číslo videa z adresy Facebooku: /watch/?v=…, /watch/live/?v=…, /video.php?v=…,
+// /stranka/videos/…/číslo, /reel/číslo. Jinak undefined.
+function facebookId(parts, u) {
+  if (parts[0] === 'watch' || parts[0] === 'video.php') return u.searchParams.get('v');
+  if (parts[0] === 'reel') return parts[1];
+  if (parts[1] === 'videos') return parts.at(-1);
+}
+
+// Odkaz na vysílání → { service, videoId }, nebo { error } s důvodem pro admina.
+// Bere i samotné ID z YouTube a kód <iframe>, který Facebook nabízí pod „Vložit“.
+function parseStreamLink(input) {
+  const bad = { error: 'Tohle není odkaz na konkrétní video z YouTube nebo Facebooku. Odkaz na celý kanál nebo stránku použít nejde.' };
+  let s = String(input ?? '').trim();
+  if (isVideoId('youtube', s)) return { service: 'youtube', videoId: s };
+  const iframe = s.match(/^<iframe\b[^>]*?\ssrc="([^"]+)"/i);
+  if (iframe) s = iframe[1].replaceAll('&amp;', '&');
   let u;
-  try { u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); } catch { return null; }
-  const host = u.hostname.toLowerCase().replace(/^(www|m|studio)\./, '');
+  const toUrl = v => new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+  try {
+    u = toUrl(s);
+    if (/(^|\.)facebook\.com$/i.test(u.hostname) && u.pathname === '/plugins/video.php') u = toUrl(u.searchParams.get('href') || '');
+  } catch { return bad; }
+  const host = u.hostname.toLowerCase().replace(/^(www|m|studio|web|mbasic)\./, '');
   const parts = u.pathname.split('/').filter(Boolean);
-  let id = null;
-  if (host === 'youtu.be') id = parts[0];
-  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-    if (parts[0] === 'watch') id = u.searchParams.get('v');
-    else if (['live', 'embed', 'shorts', 'video'].includes(parts[0])) id = parts[1];
+
+  if (['youtu.be', 'youtube.com', 'youtube-nocookie.com'].includes(host)) {
+    const videoId = youTubeId(host, parts, u);
+    return isVideoId('youtube', videoId) ? { service: 'youtube', videoId } : bad;
   }
-  return isVideoId(id) ? id : null;
+  // Zkrácený odkaz číslo videa neobsahuje a stránka ho sama rozbalit nemůže
+  if (host === 'fb.watch' || (host === 'facebook.com' && parts[0] === 'share')) {
+    return { error: 'Tohle je zkrácený odkaz z Facebooku a číslo videa v něm chybí. Otevři ho v prohlížeči na počítači a zkopíruj sem adresu z horního řádku.' };
+  }
+  if (host === 'facebook.com') {
+    const videoId = facebookId(parts, u);
+    return isVideoId('facebook', videoId) ? { service: 'facebook', videoId }
+      : { error: 'V odkazu z Facebooku chybí číslo videa. Klikni na stránce sboru přímo na video a zkopíruj adresu z horního řádku prohlížeče. Končí dlouhým číslem.' };
+  }
+  return bad;
 }
 
-function streamPlayerHtml(videoId) {
+function streamPlayerHtml({ service, videoId }) {
   return `<div class="stream-player"><iframe
-    src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0"
+    src="${STREAM_SERVICES[service].player(videoId)}"
     title="Živý přenos ze soutěže" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
     allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
 }
 
+// Facebook živé video na cizím webu v telefonu nepřehraje a posílá do své aplikace.
+// Telefon a tablet proto dostanou rovnou odkaz. (iPad se hlásí jako Mac s dotykem.)
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 // Pohled návštěvníka. Přehrávač se načte až po kliknutí, aby nezdržoval
 // stránku a nespotřeboval data tomu, kdo chce jen výsledky.
-let _streamShown = null; // co je právě vykreslené: null | 'lista:ID' | 'video:ID'
+let _streamShown = null; // co je právě vykreslené: null | 'lista:služba:ID' | 'video:služba:ID'
 function renderStream(play = false) {
   const el = document.getElementById('streamSection');
   if (!el) return;
-  const { videoId, active } = streamConfig;
+  const { service, videoId, active } = streamConfig;
   if (!active || isAdmin || TV_MODE) {
     el.style.display = 'none'; el.innerHTML = ''; _streamShown = null;
     return;
   }
   // Běžící video se kvůli jiné změně v config nesmí přerušit
-  if (!play && (_streamShown === `video:${videoId}` || _streamShown === `lista:${videoId}`)) return;
-  _streamShown = `${play ? 'video' : 'lista'}:${videoId}`;
+  const key = `${service}:${videoId}`;
+  if (!play && (_streamShown === `video:${key}` || _streamShown === `lista:${key}`)) return;
+  _streamShown = `${play ? 'video' : 'lista'}:${key}`;
+  const { link, from, on } = STREAM_SERVICES[service];
+  const linkOnly = service === 'facebook' && IS_MOBILE;
+  let note = `Video se přehraje ${from}.`;
+  let button = '<button class="stream-btn" onclick="playStream()">▶ Spustit</button>';
+  if (linkOnly) {
+    note = `Video se otevře ${on}.`;
+    button = `<a class="stream-btn" href="${link(videoId)}" target="_blank" rel="noopener">▶ Otevřít</a>`;
+  } else if (play) {
+    note = `Obraz má oproti výsledkům zpoždění. <a href="${link(videoId)}" target="_blank" rel="noopener">Otevřít ${on}</a>`;
+    button = '<button class="stream-btn close" onclick="closeStream()">✕ Zavřít</button>';
+  }
   el.style.display = '';
   el.innerHTML = `
     <div class="stream-bar">
       <span class="stream-dot"></span>
       <div class="stream-text">
         <div class="stream-title">Živý přenos z trati</div>
-        <div class="stream-note">${play
-          ? `Obraz má oproti výsledkům zpoždění. <a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" rel="noopener">Otevřít na YouTube</a>`
-          : 'Video se přehraje z YouTube.'}</div>
+        <div class="stream-note">${note}</div>
       </div>
-      ${play
-        ? '<button class="stream-btn close" onclick="closeStream()">✕ Zavřít</button>'
-        : '<button class="stream-btn" onclick="playStream()">▶ Spustit</button>'}
+      ${button}
     </div>
-    ${play ? streamPlayerHtml(videoId) : ''}`;
+    ${play && !linkOnly ? streamPlayerHtml(streamConfig) : ''}`;
 }
 
 function playStream()  { renderStream(true); }
@@ -1985,7 +2048,7 @@ function renderStreamPanel() {
   const panel = document.getElementById('streamPanel');
   if (!panel) return;
   if (!isAdmin) { panel.style.display = 'none'; panel.innerHTML = ''; return; }
-  const { videoId, active } = streamConfig;
+  const { service, videoId, active } = streamConfig;
   const wasOpen = document.getElementById('streamBody')?.classList.contains('open');
   panel.style.display = '';
   panel.innerHTML = `
@@ -1999,14 +2062,17 @@ function renderStreamPanel() {
     <div class="history-body ${wasOpen ? 'open' : ''}" id="streamBody">
       <div class="prof-wrap">
         <div class="prof-hint">
-          Vlož odkaz na živé vysílání z YouTube a zapni ho. Návštěvníkům se nad výsledky ukáže lišta
-          s tlačítkem Spustit. Na televizi se přenos nezobrazuje.
+          Vlož odkaz na živé vysílání z YouTube nebo Facebooku a zapni ho. Návštěvníkům se nad výsledky
+          ukáže lišta s tlačítkem. Na televizi se přenos nezobrazuje.
         </div>
         <div class="prof-field">
           <label class="prof-label" for="streamInput">Odkaz na vysílání</label>
-          <input id="streamInput" type="text" class="admin-input prof-input" placeholder="https://youtube.com/live/…"
-            value="${videoId ? `https://www.youtube.com/watch?v=${videoId}` : ''}" />
-          <span class="prof-field-hint">Odkaz z tlačítka Sdílet na YouTube. Každé nové vysílání mívá nový odkaz.</span>
+          <input id="streamInput" type="text" class="admin-input prof-input" placeholder="https://youtube.com/live/… nebo https://facebook.com/…/videos/…"
+            value="${videoId ? STREAM_SERVICES[service].link(videoId) : ''}" />
+          <span class="prof-field-hint">Každé nové vysílání mívá nový odkaz.
+            <b>YouTube:</b> odkaz z tlačítka Sdílet.
+            <b>Facebook:</b> otevři video na počítači a zkopíruj adresu z horního řádku prohlížeče. Vysílání musí být veřejné.
+            Na telefonu se divákům otevře rovnou Facebook, na webu ho tam přehrát nejde.</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="countdown-admin-btn" onclick="publishStream()">${active ? '✓ Uložit odkaz' : '✓ Zapnout na webu'}</button>
@@ -2033,12 +2099,11 @@ function stopStreamTest() {
   if (el) el.innerHTML = '';
 }
 
-// ID z formuláře; při chybě vypíše důvod a vrátí null
+// { service, videoId } z formuláře; při chybě vypíše důvod a vrátí null
 function readStreamInput() {
-  const id = parseYouTubeId(document.getElementById('streamInput')?.value);
-  document.getElementById('streamMsg').textContent = id ? ''
-    : 'Tohle není odkaz na konkrétní video z YouTube. Odkaz na celý kanál použít nejde.';
-  return id;
+  const { error = '', ...video } = parseStreamLink(document.getElementById('streamInput')?.value);
+  document.getElementById('streamMsg').textContent = error;
+  return error ? null : video;
 }
 
 function saveStream(next) {
@@ -2049,23 +2114,23 @@ function saveStream(next) {
 }
 
 function publishStream() {
-  const videoId = readStreamInput();
-  if (videoId) saveStream({ videoId, active: true });
+  const video = readStreamInput();
+  if (video) saveStream({ ...video, active: true });
 }
 
 function stopStream() {
-  saveStream({ videoId: streamConfig.videoId, active: false });
+  saveStream({ ...streamConfig, active: false });
 }
 
 function testStream() {
-  const videoId = readStreamInput();
+  const video = readStreamInput();
   // Stránka otevřená ze souboru nemá adresu a YouTube přehrání odmítne (chyba 153)
-  if (videoId && location.protocol === 'file:') {
+  if (video?.service === 'youtube' && location.protocol === 'file:') {
     document.getElementById('streamMsg').textContent =
       'Stránka je otevřená ze souboru v počítači, tam YouTube video nepřehraje (chyba 153). Vyzkoušej ho na webu sdhcastohostice.cz.';
     return;
   }
-  document.getElementById('streamTest').innerHTML = videoId ? streamPlayerHtml(videoId) : '';
+  document.getElementById('streamTest').innerHTML = video ? streamPlayerHtml(video) : '';
 }
 
 // ── ODPOČET ───────────────────────────────────────────
@@ -5518,7 +5583,7 @@ onValue(ref(db, 'config'), snap => {
   siteConfig = val ? { activeProfile: val.activeProfile ?? null, profiles: val.profiles ?? {} } : null;
   try { localStorage.setItem('sdh-config', JSON.stringify(siteConfig)); } catch {}
   const stream = normalizeStream(val?.stream);
-  if (stream.videoId !== streamConfig.videoId || stream.active !== streamConfig.active) {
+  if (['service', 'videoId', 'active'].some(k => stream[k] !== streamConfig[k])) {
     streamConfig = stream;
     renderStream();
     renderStreamPanel();
