@@ -1005,6 +1005,23 @@
 
 
 
+    /* ── ŽIVÝ PŘENOS (YouTube) ── */
+    .stream-section { max-width: 760px; margin: 24px auto 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .stream-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+    .stream-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); flex-shrink: 0; animation: streamPulse 1.6s ease-in-out infinite; }
+    @keyframes streamPulse { 50% { opacity: .3; } }
+    .stream-text { flex: 1; min-width: 0; }
+    .stream-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .stream-note { font-size: 12px; color: var(--sub); line-height: 1.4; }
+    .stream-note a { color: inherit; }
+    .stream-btn { font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 1px solid #c4301f; background: #c4301f; color: #fff; cursor: pointer; white-space: nowrap; }
+    .stream-btn.close { background: transparent; color: var(--sub); border-color: var(--border); }
+    .stream-player { position: relative; aspect-ratio: 16 / 9; background: #000; }
+    .stream-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .prof-wrap .stream-player { border-radius: 8px; overflow: hidden; }
+    @media (max-width: 800px) { .stream-section { margin: 16px 12px 0; } }
+    @media (prefers-reduced-motion: reduce) { .stream-dot { animation: none; } }
+
     /* ── PROFILY SOUTĚŽÍ (admin panel v zásuvce nastavení) ── */
     .prof-wrap { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
     .prof-hint { font-size: 12px; color: var(--sub); line-height: 1.5; }
@@ -1535,6 +1552,8 @@
 
 
 
+<div class="stream-section" id="streamSection" style="display:none"></div>
+
 <div id="phaseBanner"></div>
 
 <div class="finale-section" id="finaleSection" style="display:none"></div>
@@ -1596,6 +1615,7 @@
     <div class="history-panel" id="profilePanel" style="display:none"></div>
     <div class="history-panel" id="countdownPanel" style="display:none"></div>
     <div class="history-panel" id="annPanel" style="display:none"></div>
+    <div class="history-panel" id="streamPanel" style="display:none"></div>
     <div class="history-panel" id="tvPanel" style="display:none"></div>
   </div>
 </div>
@@ -1812,16 +1832,7 @@ let finaleVisible = false;
 let _saveDataTimer = null;
 function saveData(immediate = false) {
   if (_saveDataTimer) clearTimeout(_saveDataTimer);
-  const doSave = () => {
-    if (!isConnected) {
-      offlineQueueAdd({ type: 'set', key: 'data', path: 'data', value: data });
-      return;
-    }
-    set(ref(db, 'data'), data).catch(e => {
-      console.error('Firebase saveData:', e);
-      offlineQueueAdd({ type: 'set', key: 'data', path: 'data', value: data });
-    });
-  };
+  const doSave = () => dbWrite({ type: 'set', key: 'data', path: 'data', value: data });
   if (immediate) { doSave(); }
   else { _saveDataTimer = setTimeout(doSave, 400); }
 }
@@ -1838,14 +1849,7 @@ function saveTeamPatch(startNum) {
   patch[`data/${idx}/cas2`]     = row.cas2     ?? null;
   patch[`data/${idx}/zapisCas`] = row.zapisCas ?? null;
 
-  if (!isConnected) {
-    offlineQueueAdd({ type: 'update', key: `patch_${startNum}`, patch });
-    return;
-  }
-  update(ref(db), patch).catch(e => {
-    console.error('Firebase patch:', e);
-    offlineQueueAdd({ type: 'update', key: `patch_${startNum}`, patch });
-  });
+  dbWrite({ type: 'update', key: `patch_${startNum}`, patch });
 }
 
 // ── OPTIMALIZACE: patch celého záznamu (přejmenování/kategorie) ─
@@ -1857,14 +1861,7 @@ function saveTeamFullPatch(startNum) {
   ['start','team','kategorie','cas1','cas2','zapisCas'].forEach(k => {
     patch[`data/${idx}/${k}`] = row[k] ?? null;
   });
-  if (!isConnected) {
-    offlineQueueAdd({ type: 'update', key: `fullpatch_${startNum}`, patch });
-    return;
-  }
-  update(ref(db), patch).catch(e => {
-    console.error('Firebase fullPatch:', e);
-    offlineQueueAdd({ type: 'update', key: `fullpatch_${startNum}`, patch });
-  });
+  dbWrite({ type: 'update', key: `fullpatch_${startNum}`, patch });
 }
 
 // ── OPTIMALIZACE: done jako objekt s klíčem per-tým ──
@@ -1876,21 +1873,14 @@ function saveDone() {
   doneSet.forEach(id => { obj[String(id)] = true; });
   const value = Object.keys(obj).length ? obj : null;
 
-  if (!isConnected) {
-    offlineQueueAdd({ type: 'set', key: 'done', path: 'done', value });
-    return;
-  }
-  set(ref(db, 'done'), value).catch(e => {
-    console.error('Firebase saveDone:', e);
-    offlineQueueAdd({ type: 'set', key: 'done', path: 'done', value });
-  });
+  dbWrite({ type: 'set', key: 'done', path: 'done', value });
 }
 
 // ── FÁZE SOUTĚŽE: 'hidden' | 'results' ───────────────
 let phase = 'hidden';
 
 function savePhase() {
-  set(ref(db, 'phase'), phase).catch(e => console.error('Firebase savePhase:', e));
+  dbWrite({ type: 'set', key: 'phase', path: 'phase', value: phase });
 }
 
 // ── OZNÁMENÍ ──────────────────────────────────────────
@@ -1916,6 +1906,166 @@ function renderAnnouncement() {
   } else {
     banner.className = 'ann-banner';
   }
+}
+
+// ── ŽIVÝ PŘENOS (YouTube) ─────────────────────────────
+// Uzel config/stream: { videoId, active }. Ukládá se jen ID videa, ne celá
+// adresa — na stránku se tak nedostane nic jiného než přehrávač YouTube.
+// Schválně se nedrží v localStorage: starý přenos by při načtení probliknul.
+let streamConfig = { videoId: '', active: false };
+
+const isVideoId = v => typeof v === 'string' && /^[\w-]{11}$/.test(v);
+
+function normalizeStream(val) {
+  const videoId = isVideoId(val?.videoId) ? val.videoId : '';
+  return { videoId, active: !!videoId && val.active === true };
+}
+
+// ID videa z odkazu (sdílení, prohlížeč, YouTube Studio) nebo samotného ID; jinak null
+function parseYouTubeId(input) {
+  const s = String(input ?? '').trim();
+  if (isVideoId(s)) return s;
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); } catch { return null; }
+  const host = u.hostname.toLowerCase().replace(/^(www|m|studio)\./, '');
+  const parts = u.pathname.split('/').filter(Boolean);
+  let id = null;
+  if (host === 'youtu.be') id = parts[0];
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    if (parts[0] === 'watch') id = u.searchParams.get('v');
+    else if (['live', 'embed', 'shorts', 'video'].includes(parts[0])) id = parts[1];
+  }
+  return isVideoId(id) ? id : null;
+}
+
+function streamPlayerHtml(videoId) {
+  return `<div class="stream-player"><iframe
+    src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0"
+    title="Živý přenos ze soutěže" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+    allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+}
+
+// Pohled návštěvníka. Přehrávač se načte až po kliknutí, aby nezdržoval
+// stránku a nespotřeboval data tomu, kdo chce jen výsledky.
+let _streamShown = null; // co je právě vykreslené: null | 'lista:ID' | 'video:ID'
+function renderStream(play = false) {
+  const el = document.getElementById('streamSection');
+  if (!el) return;
+  const { videoId, active } = streamConfig;
+  if (!active || isAdmin || TV_MODE) {
+    el.style.display = 'none'; el.innerHTML = ''; _streamShown = null;
+    return;
+  }
+  // Běžící video se kvůli jiné změně v config nesmí přerušit
+  if (!play && (_streamShown === `video:${videoId}` || _streamShown === `lista:${videoId}`)) return;
+  _streamShown = `${play ? 'video' : 'lista'}:${videoId}`;
+  el.style.display = '';
+  el.innerHTML = `
+    <div class="stream-bar">
+      <span class="stream-dot"></span>
+      <div class="stream-text">
+        <div class="stream-title">Živý přenos z trati</div>
+        <div class="stream-note">${play
+          ? `Obraz má oproti výsledkům zpoždění. <a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" rel="noopener">Otevřít na YouTube</a>`
+          : 'Video se přehraje z YouTube.'}</div>
+      </div>
+      ${play
+        ? '<button class="stream-btn close" onclick="closeStream()">✕ Zavřít</button>'
+        : '<button class="stream-btn" onclick="playStream()">▶ Spustit</button>'}
+    </div>
+    ${play ? streamPlayerHtml(videoId) : ''}`;
+}
+
+function playStream()  { renderStream(true); }
+function closeStream() { _streamShown = null; renderStream(); }
+
+// Admin panel. Překresluje se jen při změně přenosu nebo přihlášení,
+// takže rozepsaný odkaz jiná změna v databázi nesmaže.
+function renderStreamPanel() {
+  const panel = document.getElementById('streamPanel');
+  if (!panel) return;
+  if (!isAdmin) { panel.style.display = 'none'; panel.innerHTML = ''; return; }
+  const { videoId, active } = streamConfig;
+  const wasOpen = document.getElementById('streamBody')?.classList.contains('open');
+  panel.style.display = '';
+  panel.innerHTML = `
+    <div class="history-header" onclick="toggleStreamAccordion()" style="cursor:pointer;user-select:none;">
+      <span class="history-title">🎥 Živý přenos</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        ${active ? '<span style="font-size:12px;font-weight:500;color:#16a34a">● Zapnuto na webu</span>' : ''}
+        <span class="history-toggle" id="streamToggleIcon">${wasOpen ? '▲ skrýt' : '▼ upravit'}</span>
+      </div>
+    </div>
+    <div class="history-body ${wasOpen ? 'open' : ''}" id="streamBody">
+      <div class="prof-wrap">
+        <div class="prof-hint">
+          Vlož odkaz na živé vysílání z YouTube a zapni ho. Návštěvníkům se nad výsledky ukáže lišta
+          s tlačítkem Spustit. Na televizi se přenos nezobrazuje.
+        </div>
+        <div class="prof-field">
+          <label class="prof-label" for="streamInput">Odkaz na vysílání</label>
+          <input id="streamInput" type="text" class="admin-input prof-input" placeholder="https://youtube.com/live/…"
+            value="${videoId ? `https://www.youtube.com/watch?v=${videoId}` : ''}" />
+          <span class="prof-field-hint">Odkaz z tlačítka Sdílet na YouTube. Každé nové vysílání mívá nový odkaz.</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="countdown-admin-btn" onclick="publishStream()">${active ? '✓ Uložit odkaz' : '✓ Zapnout na webu'}</button>
+          ${active ? '<button class="countdown-admin-btn clear" onclick="stopStream()">✕ Vypnout</button>' : ''}
+          <button class="admin-btn" onclick="testStream()">▶ Vyzkoušet video</button>
+        </div>
+        <div class="prof-msg warn" id="streamMsg" role="status"></div>
+        <div id="streamTest"></div>
+      </div>
+    </div>`;
+}
+
+function toggleStreamAccordion() {
+  const body = document.getElementById('streamBody');
+  if (!body) return;
+  const isOpen = body.classList.toggle('open');
+  document.getElementById('streamToggleIcon').textContent = isOpen ? '▲ skrýt' : '▼ upravit';
+  if (!isOpen) stopStreamTest();
+}
+
+// Zkušební video nesmí hrát dál v zavřeném panelu nebo nastavení
+function stopStreamTest() {
+  const el = document.getElementById('streamTest');
+  if (el) el.innerHTML = '';
+}
+
+// ID z formuláře; při chybě vypíše důvod a vrátí null
+function readStreamInput() {
+  const id = parseYouTubeId(document.getElementById('streamInput')?.value);
+  document.getElementById('streamMsg').textContent = id ? ''
+    : 'Tohle není odkaz na konkrétní video z YouTube. Odkaz na celý kanál použít nejde.';
+  return id;
+}
+
+function saveStream(next) {
+  set(ref(db, 'config/stream'), next).catch(e => {
+    console.error('Firebase saveStream:', e);
+    alert('Živý přenos se nepodařilo uložit: ' + e.message);
+  });
+}
+
+function publishStream() {
+  const videoId = readStreamInput();
+  if (videoId) saveStream({ videoId, active: true });
+}
+
+function stopStream() {
+  saveStream({ videoId: streamConfig.videoId, active: false });
+}
+
+function testStream() {
+  const videoId = readStreamInput();
+  // Stránka otevřená ze souboru nemá adresu a YouTube přehrání odmítne (chyba 153)
+  if (videoId && location.protocol === 'file:') {
+    document.getElementById('streamMsg').textContent =
+      'Stránka je otevřená ze souboru v počítači, tam YouTube video nepřehraje (chyba 153). Vyzkoušej ho na webu sdhcastohostice.cz.';
+    return;
+  }
+  document.getElementById('streamTest').innerHTML = videoId ? streamPlayerHtml(videoId) : '';
 }
 
 // ── ODPOČET ───────────────────────────────────────────
@@ -2515,8 +2665,7 @@ function saveHistory() {
       prev: { cas1: sanitize(h.prev.cas1), cas2: sanitize(h.prev.cas2), zapisCas: sanitize(h.prev.zapisCas) },
       next: { cas1: sanitize(h.next.cas1), cas2: sanitize(h.next.cas2) }
     }));
-    set(ref(db, 'history'), clean.length ? clean : null)
-      .catch(e => console.error('Firebase saveHistory:', e));
+    dbWrite({ type: 'set', key: 'history', path: 'history', value: clean.length ? clean : null });
   }, 800);
 }
 
@@ -2687,9 +2836,13 @@ onAuthStateChanged(auth, user => {
     if (adminAnnUnsub)    { adminAnnUnsub();    adminAnnUnsub    = null; }
     if (adminLockUnsub)   { adminLockUnsub();   adminLockUnsub   = null; }
     editLock = null;
+    // Okno s TV režimem kopii přihlášeného admina mazat nesmí
+    if (!user && !TV_MODE) clearSnapshot();
     renderAdminBar();
     renderHistory();
     renderProfilePanel();
+    renderStream();
+    renderStreamPanel();
     renderPhaseBanner(); // návštěvník znovu uvidí pozvánku aktivního profilu
     // Zastav auto-logout timer
     stopAutoLogout();
@@ -2705,42 +2858,31 @@ onAuthStateChanged(auth, user => {
 
     // Při startu: pokud je fronta neprázdná a jsme online, synchronizuj
     // (fronta mohla vzniknout při předchozím výpadku a přežít reload stránky)
-    if (isConnected && offlineQueueLoad().length > 0) {
-      offlineQueueFlush();
-    }
+    offlineQueueFlush();
+    // Bez spojení ukaž poslední uloženou listinu, ať jde zapisovat dál
+    setTimeout(restoreSnapshot, SNAPSHOT_WAIT_MS);
 
     // OPTIMALIZACE: Admin dostává data přes onValue (realtime),
     // ale hideOverlay se volá jen při prvním načtení, ne při každém update.
     let _dataFirstLoad = true;
     adminDataUnsub = onValue(ref(db, 'data'), snap => {
-      if (snap.exists()) {
-        // filter(Boolean) odstraní případné díry v poli (viz listener návštěvníka)
-        data = (snap.val() || []).filter(Boolean);
-        detectNewTimes();
-        // Detekce duplicitních startovních čísel — uloží se do stavové
-        // proměnné a vykreslí uvnitř renderAdminBar (dřívější DOM prepend
-        // zmizel při každém překreslení admin lišty)
-        const seen = {};
-        const dupes = [];
-        data.forEach(d => {
-          if (seen[d.start]) dupes.push(d.start);
-          else seen[d.start] = true;
-        });
-        dupeStarts = [...new Set(dupes)];
-        if (dupeStarts.length) console.warn('Duplicitní startovní čísla:', dupeStarts);
-        renderAdminBar();
-      }
-      renderResults();
-      renderStartlist();
-      renderStartlistSection();
+      // filter(Boolean) odstraní případné díry v poli (viz listener návštěvníka)
+      if (snap.exists()) data = (snap.val() || []).filter(Boolean);
+      else if (restoredAt !== null) data = []; // listina mezitím smazána, kopie neplatí
+      restoredAt = null;
+      _adminLoaded.add('data');
+      applyAdminData();
+      saveSnapshot();
       if (_dataFirstLoad) { hideOverlay(); _dataFirstLoad = false; }
     });
 
     adminDoneUnsub = onValue(ref(db, 'done'), snap => {
       doneSet = parseDoneSnap(snap);
+      _adminLoaded.add('done');
       renderStartlist();
       renderProgressCounter();
       renderSummaryBar();
+      saveSnapshot();
     });
 
     adminFinaleUnsub = onValue(ref(db, 'finale'), snap => {
@@ -2751,13 +2893,17 @@ onAuthStateChanged(auth, user => {
       } else {
         finaleData = []; finaleVisible = false;
       }
+      _adminLoaded.add('finale');
       renderFinale();
+      saveSnapshot();
     });
 
     adminPhaseUnsub = onValue(ref(db, 'phase'), snap => {
       phase = snap.exists() ? snap.val() : 'hidden';
+      _adminLoaded.add('phase');
       renderAdminBar();
       renderPhaseBanner();
+      saveSnapshot();
     });
 
     adminCdUnsub = onValue(ref(db, 'countdown'), snap => {
@@ -2789,6 +2935,7 @@ onAuthStateChanged(auth, user => {
 
     // Historie se načte jednorázově (jen pro admina, není veřejná)
     get(ref(db, 'history')).then(histSnap => {
+      if (_historyRestored) return; // novější historie je už z uložené kopie
       if (histSnap.exists()) {
         const loaded = histSnap.val();
         changeHistory.length = 0;
@@ -2802,6 +2949,8 @@ onAuthStateChanged(auth, user => {
     }).catch(e => console.error('Firebase history load error:', e));
     renderAdminBar();
     renderProfilePanel();
+    renderStream();
+    renderStreamPanel();
   }
 });
 
@@ -2930,11 +3079,7 @@ function saveFinale() {
     'finale/data':    finaleData,
     'finale/visible': finaleVisible,
   };
-  if (isConnected) {
-    update(ref(db), patch).catch(e => console.error('saveFinale error', e));
-  } else {
-    offlineQueueAdd({ type: 'update', key: 'finale', patch });
-  }
+  dbWrite({ type: 'update', key: 'finale', patch });
 }
 
 // ── FINÁLE: RENDER ────────────────────────────────────
@@ -4109,10 +4254,15 @@ function stopAutoLogout() {
 });
 
 // ── STAV PŘIPOJENÍ ────────────────────────────────────
-let isConnected = true;
+// Začíná se jako offline — Firebase stav ohlásí hned po navázání spojení
+let isConnected = false;
 
 // ── OFFLINE FRONTA ────────────────────────────────────
-// Změny během výpadku se ukládají do localStorage a po reconnectu se přehrají.
+// Každý zápis soutěžních dat se nejdřív uloží do localStorage a smaže se,
+// až když ho Firebase potvrdí. Nezmizí tak ani čas zapsaný těsně předtím,
+// než prohlížeč výpadek zjistí, a stránka se pak obnoví nebo spadne.
+// Do databáze se odesílá vždy v pořadí fronty — starší přepis celé listiny
+// nesmí dorazit po novějším zápisu času.
 const OFFLINE_QUEUE_KEY = 'sdh_offline_queue';
 
 function offlineQueueLoad() {
@@ -4121,8 +4271,8 @@ function offlineQueueLoad() {
 }
 
 function offlineQueueSave(q) {
-  try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q)); }
-  catch (e) { console.error('localStorage write failed:', e); }
+  try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q)); return true; }
+  catch (e) { console.error('localStorage write failed:', e); return false; }
 }
 
 function offlineQueueAdd(op) {
@@ -4131,8 +4281,9 @@ function offlineQueueAdd(op) {
   const existingIdx = q.findIndex(item => item.key === op.key);
   if (existingIdx !== -1) q.splice(existingIdx, 1);
   q.push(op);
-  offlineQueueSave(q);
+  const stored = offlineQueueSave(q);
   updateOfflineQueueDisplay();
+  return stored;
 }
 
 function updateOfflineQueueDisplay() {
@@ -4141,29 +4292,129 @@ function updateOfflineQueueDisplay() {
   const infoEl  = document.getElementById('offlineQueueInfo');
   if (countEl) countEl.textContent = q.length;
   if (infoEl)  infoEl.classList.toggle('visible', q.length > 0);
-  if (isAdmin) renderAdminBar();
+  if (isAdmin && !isConnected) renderAdminBar(); // počet ve frontě se ukazuje jen offline
 }
 
-async function offlineQueueFlush() {
+// Zápisy předané Firebase, které čekají na potvrzení. Při výpadku je SDK
+// po návratu spojení odešle samo — podruhé se odeslat nesmí.
+const _sentOps = new Set();
+let _opSeq = 0;
+
+// Jediná cesta, kudy se zapisují soutěžní data (data, done, finale, phase, history)
+function dbWrite(op) {
+  op.id = `${SESSION_ID}-${++_opSeq}`;
+  const stored = offlineQueueAdd(op);
+  saveSnapshot();
+  // Odeslat až po dokončení celé úpravy: odeslání staršího zápisu z fronty
+  // hned vyvolá listener a ten vymění pole data — rozepsaný čas by se ztratil
+  if (stored) queueMicrotask(offlineQueueFlush);
+  else sendOp(op).catch(e => console.error('Zápis do Firebase selhal:', op.key, e));
+}
+
+async function sendOp(op) {
+  if (op.type === 'update') await update(ref(db), op.patch);
+  else if (op.type === 'set') await set(ref(db, op.path), op.value ?? null);
+}
+
+function offlineQueueFlush() {
+  if (!isConnected || !isAdmin) return;
   const q = offlineQueueLoad();
-  if (!q.length) return;
-  console.log(`Synchronizuji ${q.length} offline změn…`);
-  const errors = [];
-  for (const op of q) {
-    try {
-      if (op.type === 'update') await update(ref(db), op.patch);
-      else if (op.type === 'set') await set(ref(db, op.path), op.value);
-    } catch(e) {
-      errors.push(op);
-      console.error('Flush error:', e);
-    }
+  // Položky z dřívější verze aplikace ještě nemají id
+  if (q.some(op => !op.id)) {
+    q.forEach(op => { if (!op.id) op.id = `${SESSION_ID}-${++_opSeq}`; });
+    offlineQueueSave(q);
   }
-  offlineQueueSave(errors); // zůstanou jen ty co selhaly
-  updateOfflineQueueDisplay();
-  if (isAdmin) renderAdminBar();
-  if (!errors.length) {
-    console.log('Offline fronta úspěšně synchronizována.');
-  }
+  q.filter(op => !_sentOps.has(op.id)).forEach(op => {
+    _sentOps.add(op.id);
+    sendOp(op)
+      .then(() => offlineQueueSave(offlineQueueLoad().filter(o => o.id !== op.id)))
+      // Neúspěšný zápis zůstane ve frontě a zkusí se znovu s dalším zápisem
+      .catch(e => console.error('Zápis do Firebase selhal:', op.key, e))
+      .finally(() => { _sentOps.delete(op.id); updateOfflineQueueDisplay(); });
+  });
+}
+
+// ── ULOŽENÁ LISTINA PRO PRÁCI BEZ INTERNETU ───────────
+// Admin má v prohlížeči kopii posledního stavu soutěže. Použije se jen
+// tehdy, když se stránka načte bez spojení — jinak platí data z Firebase.
+const SNAPSHOT_KEY = 'sdh_admin_snapshot';
+// Starší kopie se nepoužije: zápis podle dávno neplatné listiny by po návratu
+// internetu přepsal časy jiným družstvům
+const SNAPSHOT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const SNAPSHOT_WAIT_MS = 3000;   // jak dlouho po načtení čekat na spojení
+const _adminLoaded = new Set();  // uzly, které už z Firebase dorazily
+let _syncedAt = null;            // kdy byl stav naposledy shodný s databází
+let restoredAt = null;           // stáří zobrazené kopie; null = živá data
+let _historyRestored = false;
+
+function saveSnapshot() {
+  if (!isAdmin) return;
+  const live = ['data', 'done', 'finale', 'phase'].every(k => _adminLoaded.has(k));
+  // Dokud nedorazí všechno, nepřepisuj dobrou kopii neúplným stavem
+  if (!live && restoredAt === null) return;
+  if (isConnected && live) _syncedAt = Date.now();
+  if (!_syncedAt) return;
+  try {
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
+      syncedAt: _syncedAt, data, done: [...doneSet],
+      finaleData, finaleVisible, phase, history: changeHistory,
+    }));
+  } catch (e) { console.error('Kopii listiny se nepodařilo uložit:', e); }
+}
+// Průběžně, ať je i bez změn známo, k jaké době kopie platí
+setInterval(saveSnapshot, 60000);
+
+function clearSnapshot() {
+  _adminLoaded.clear();
+  _syncedAt = null;
+  restoredAt = null;
+  _historyRestored = false;
+  try { localStorage.removeItem(SNAPSHOT_KEY); } catch { /* bez úložiště není co mazat */ }
+}
+
+function restoreSnapshot() {
+  if (!isAdmin || isConnected || _adminLoaded.has('data')) return;
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null'); } catch { /* poškozená kopie */ }
+  if (!s || !Array.isArray(s.data) || !(Date.now() - s.syncedAt < SNAPSHOT_MAX_AGE_MS)) return;
+
+  _syncedAt = restoredAt = s.syncedAt;
+  data          = s.data.filter(Boolean);
+  doneSet       = new Set((s.done || []).filter(isStartNum));
+  finaleData    = s.finaleData || [];
+  finaleVisible = !!s.finaleVisible;
+  phase         = s.phase || 'hidden';
+  changeHistory.length = 0;
+  changeHistory.push(...(s.history || []));
+  _historyRestored = true;
+
+  applyAdminData();
+  renderProgressCounter();
+  renderSummaryBar();
+  renderFinale();
+  renderPhaseBanner();
+  renderHistory();
+  hideOverlay();
+}
+
+// Překreslení po změně listiny — společné pro živá data i uloženou kopii
+function applyAdminData() {
+  detectNewTimes();
+  // Detekce duplicitních startovních čísel — uloží se do stavové
+  // proměnné a vykreslí uvnitř renderAdminBar (dřívější DOM prepend
+  // zmizel při každém překreslení admin lišty)
+  const seen = {};
+  const dupes = [];
+  data.forEach(d => {
+    if (seen[d.start]) dupes.push(d.start);
+    else seen[d.start] = true;
+  });
+  dupeStarts = [...new Set(dupes)];
+  if (dupeStarts.length) console.warn('Duplicitní startovní čísla:', dupeStarts);
+  renderAdminBar();
+  renderResults();
+  renderStartlist();
+  renderStartlistSection();
 }
 
 function closeOfflineModal() {
@@ -4237,9 +4488,14 @@ function renderAdminBar() {
       ? `<span style="font-size:12px;font-weight:600;color:#b45309;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:4px 10px;">✏️ Listinu právě edituje: ${esc(editLock.email || 'jiná relace')}</span>`
       : '';
 
-    // Varování (zámek editace, duplicity) ve vlastním vystředěném řádku
-    const warnings = (dupeWarning || lockBadge)
-      ? `<div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-bottom:6px;">${lockBadge}${dupeWarning}</div>`
+    // Zobrazená je uložená kopie, ne živá data
+    const restoredBadge = restoredAt !== null
+      ? `<span id="restoredBadge" style="font-size:12px;font-weight:600;color:#b45309;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:4px 10px;">📡 Bez internetu — listina uložená v tomto počítači, s databází shodná naposledy ${new Date(restoredAt).toLocaleString('cs-CZ', { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' })}. Časy můžeš zapisovat dál, odešlou se po obnovení připojení.</span>`
+      : '';
+
+    // Varování (kopie bez internetu, zámek editace, duplicity) ve vlastním vystředěném řádku
+    const warnings = (restoredBadge || dupeWarning || lockBadge)
+      ? `<div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-bottom:6px;">${restoredBadge}${lockBadge}${dupeWarning}</div>`
       : '';
 
     bar.innerHTML = `
@@ -5111,6 +5367,7 @@ function toggleSettingsDrawer() {
   if (!drawer) return;
   const open = drawer.classList.toggle('open');
   overlay?.classList.toggle('open', open);
+  if (!open) stopStreamTest();
 }
 // Zavření klávesou Esc
 document.addEventListener('keydown', e => {
@@ -5118,6 +5375,7 @@ document.addEventListener('keydown', e => {
     document.getElementById('settingsDrawer')?.classList.remove('open');
     document.getElementById('settingsOverlay')?.classList.remove('open');
     closeProfilePreview();
+    stopStreamTest();
   }
 });
 
@@ -5259,6 +5517,12 @@ onValue(ref(db, 'config'), snap => {
   const val = snap.exists() ? snap.val() : null;
   siteConfig = val ? { activeProfile: val.activeProfile ?? null, profiles: val.profiles ?? {} } : null;
   try { localStorage.setItem('sdh-config', JSON.stringify(siteConfig)); } catch {}
+  const stream = normalizeStream(val?.stream);
+  if (stream.videoId !== streamConfig.videoId || stream.active !== streamConfig.active) {
+    streamConfig = stream;
+    renderStream();
+    renderStreamPanel();
+  }
   renderHeader();
   renderPhaseBanner();
   renderProfilePanel();
@@ -5357,6 +5621,12 @@ window.profileRowRemove    = profileRowRemove;
 window.updateAnnPreview = updateAnnPreview;
 window.publishAnn      = publishAnn;
 window.clearAnn        = clearAnn;
+window.playStream      = playStream;
+window.closeStream     = closeStream;
+window.toggleStreamAccordion = toggleStreamAccordion;
+window.publishStream   = publishStream;
+window.stopStream      = stopStream;
+window.testStream      = testStream;
 window.updateLiveIndicator = updateLiveIndicator;
 window.closeOfflineModal   = closeOfflineModal;
 
