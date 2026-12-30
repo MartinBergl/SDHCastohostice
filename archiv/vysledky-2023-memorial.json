@@ -1,0 +1,132 @@
+{
+  "meta": {
+    "exportDate": "2023-06-17T00:00:00.000Z",
+    "event": "Memoriál Káje Hochmana",
+    "date": "17. června 2023"
+  },
+  "data": [
+    {
+      "start": 7,
+      "team": "Telč",
+      "kategorie": "Sání",
+      "cas1": 18.14,
+      "cas2": 18.51
+    },
+    {
+      "start": 1,
+      "team": "Častohostice A Ž",
+      "kategorie": "Sání",
+      "cas1": 20.65,
+      "cas2": 20.31
+    },
+    {
+      "start": 5,
+      "team": "Častohostice B Ž",
+      "kategorie": "Sání",
+      "cas1": 20.59,
+      "cas2": 20.72
+    },
+    {
+      "start": 4,
+      "team": "Římov",
+      "kategorie": "Sání",
+      "cas1": 21.85,
+      "cas2": 21.66
+    },
+    {
+      "start": 6,
+      "team": "Vícenice B",
+      "kategorie": "Sání",
+      "cas1": 24.89,
+      "cas2": 24.38
+    },
+    {
+      "start": 3,
+      "team": "Vícenice A",
+      "kategorie": "Sání",
+      "cas1": 26.52,
+      "cas2": 25.26
+    },
+    {
+      "start": 2,
+      "team": "Bojanovice",
+      "kategorie": "Sání",
+      "cas1": 30.08,
+      "cas2": 29.03
+    },
+    {
+      "start": 8,
+      "team": "Častohostice",
+      "kategorie": "Sání",
+      "cas1": 31.28,
+      "cas2": 17.68
+    },
+    {
+      "start": 1,
+      "team": "Telč",
+      "kategorie": "Muži",
+      "cas1": 14.68,
+      "cas2": 14.65
+    },
+    {
+      "start": 5,
+      "team": "Bojanovice",
+      "kategorie": "Muži",
+      "cas1": 16.37,
+      "cas2": 15.84
+    },
+    {
+      "start": 3,
+      "team": "Římov",
+      "kategorie": "Muži",
+      "cas1": 17.38,
+      "cas2": 17.54
+    },
+    {
+      "start": 6,
+      "team": "Častohostice",
+      "kategorie": "Muži",
+      "cas1": 17.48,
+      "cas2": 17.66
+    },
+    {
+      "start": 2,
+      "team": "Vícenice A",
+      "kategorie": "Muži",
+      "cas1": 18.25,
+      "cas2": 18.12
+    },
+    {
+      "start": 4,
+      "team": "Vícenice B",
+      "kategorie": "Muži",
+      "cas1": 32.48,
+      "cas2": 32.23
+    },
+    {
+      "start": 1,
+      "team": "Krahulov",
+      "kategorie": "Ženy",
+      "cas1": 17.27,
+      "cas2": 17.2
+    },
+    {
+      "start": 2,
+      "team": "Častohostice B",
+      "kategorie": "Ženy",
+      "cas1": 18.2,
+      "cas2": 17.75
+    },
+    {
+      "start": 3,
+      "team": "Častohostice A",
+      "kategorie": "Ženy",
+      "cas1": 19.7,
+      "cas2": 18.99
+    }
+  ],
+  "done": {},
+  "phase": "results",
+  "finale": [],
+  "finaleVisible": false
+}

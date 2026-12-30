@@ -1,0 +1,249 @@
+{
+  "meta": {
+    "exportDate": "2022-06-11T00:00:00.000Z",
+    "event": "Memoriál Káje Hochmana",
+    "date": "11. června 2022"
+  },
+  "data": [
+    {
+      "start": 4,
+      "team": "Častohostice",
+      "kategorie": "Sání",
+      "cas1": 16.73,
+      "cas2": 16.93
+    },
+    {
+      "start": 2,
+      "team": "Telč B",
+      "kategorie": "Sání",
+      "cas1": 16.98,
+      "cas2": 17.7
+    },
+    {
+      "start": 1,
+      "team": "Častohostice A Ž",
+      "kategorie": "Sání",
+      "cas1": 19.49,
+      "cas2": 19.11
+    },
+    {
+      "start": 7,
+      "team": "Častohostice B Ž",
+      "kategorie": "Sání",
+      "cas1": 20.17,
+      "cas2": 20.37
+    },
+    {
+      "start": 5,
+      "team": "Újezd",
+      "kategorie": "Sání",
+      "cas1": 20.17,
+      "cas2": 20.55
+    },
+    {
+      "start": 3,
+      "team": "Litohoř",
+      "kategorie": "Sání",
+      "cas1": 21,
+      "cas2": 21.8
+    },
+    {
+      "start": 6,
+      "team": "Citonice",
+      "kategorie": "Sání",
+      "cas1": "NP",
+      "cas2": "NP"
+    },
+    {
+      "start": 1,
+      "team": "Újezd",
+      "kategorie": "Muži",
+      "cas1": 15.76,
+      "cas2": 15.5,
+      "pokusy": [
+        [
+          15.99,
+          15.55
+        ],
+        [
+          15.76,
+          15.5
+        ]
+      ]
+    },
+    {
+      "start": 2,
+      "team": "Telč B",
+      "kategorie": "Muži",
+      "cas1": 16.28,
+      "cas2": 16.24,
+      "pokusy": [
+        [
+          16.28,
+          16.24
+        ],
+        [
+          16.61,
+          16.76
+        ]
+      ]
+    },
+    {
+      "start": 3,
+      "team": "Krahulov",
+      "kategorie": "Muži",
+      "cas1": 15.58,
+      "cas2": 16.71,
+      "pokusy": [
+        [
+          "NP",
+          "NP"
+        ],
+        [
+          15.58,
+          16.71
+        ]
+      ]
+    },
+    {
+      "start": 4,
+      "team": "Litohoř",
+      "kategorie": "Muži",
+      "cas1": 17.09,
+      "cas2": 17.67,
+      "pokusy": [
+        [
+          27.03,
+          26.66
+        ],
+        [
+          17.09,
+          17.67
+        ]
+      ]
+    },
+    {
+      "start": 5,
+      "team": "Častohostice",
+      "kategorie": "Muži",
+      "cas1": 16.84,
+      "cas2": 18.96,
+      "pokusy": [
+        [
+          16.84,
+          18.96
+        ],
+        [
+          24.69,
+          25
+        ]
+      ]
+    },
+    {
+      "start": 6,
+      "team": "Citonice",
+      "kategorie": "Muži",
+      "cas1": 25.53,
+      "cas2": 25.98,
+      "pokusy": [
+        [
+          46.46,
+          46.84
+        ],
+        [
+          25.53,
+          25.98
+        ]
+      ]
+    },
+    {
+      "start": 4,
+      "team": "Krahulov",
+      "kategorie": "Ženy",
+      "cas1": 16.96,
+      "cas2": 17.21,
+      "pokusy": [
+        [
+          16.96,
+          17.21
+        ],
+        [
+          17.3,
+          17.7
+        ]
+      ]
+    },
+    {
+      "start": 5,
+      "team": "Bačice",
+      "kategorie": "Ženy",
+      "cas1": 18.31,
+      "cas2": 17.25,
+      "pokusy": [
+        [
+          18.31,
+          17.25
+        ],
+        [
+          21.8,
+          20.59
+        ]
+      ]
+    },
+    {
+      "start": 5,
+      "team": "Častohostice B",
+      "kategorie": "Ženy",
+      "cas1": 18.34,
+      "cas2": 18.57,
+      "pokusy": [
+        [
+          18.34,
+          18.57
+        ],
+        [
+          "NP",
+          "NP"
+        ]
+      ]
+    },
+    {
+      "start": 3,
+      "team": "Šebkovice",
+      "kategorie": "Ženy",
+      "cas1": 20.79,
+      "cas2": 20.44,
+      "pokusy": [
+        [
+          20.79,
+          20.44
+        ],
+        [
+          29.49,
+          30.35
+        ]
+      ]
+    },
+    {
+      "start": 2,
+      "team": "Častohostice A",
+      "kategorie": "Ženy",
+      "cas1": 21.38,
+      "cas2": 21.21,
+      "pokusy": [
+        [
+          28.56,
+          19.07
+        ],
+        [
+          21.38,
+          21.21
+        ]
+      ]
+    }
+  ],
+  "done": {},
+  "phase": "results",
+  "finale": [],
+  "finaleVisible": false
+}

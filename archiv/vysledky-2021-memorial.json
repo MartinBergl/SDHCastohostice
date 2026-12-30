@@ -1,0 +1,298 @@
+{
+  "meta": {
+    "exportDate": "2021-09-25T00:00:00.000Z",
+    "event": "Memoriál Káje Hochmana",
+    "date": "25. září 2021"
+  },
+  "data": [
+    {
+      "start": 1,
+      "team": "Častohostice",
+      "kategorie": "Sání",
+      "cas1": 22.13,
+      "cas2": 22.55
+    },
+    {
+      "start": 2,
+      "team": "Třebelovice",
+      "kategorie": "Sání",
+      "cas1": 23.79,
+      "cas2": 23.88
+    },
+    {
+      "start": 3,
+      "team": "Častohostice A Ž",
+      "kategorie": "Sání",
+      "cas1": 24.77,
+      "cas2": 24.1
+    },
+    {
+      "start": 4,
+      "team": "Častohostice B Ž",
+      "kategorie": "Sání",
+      "cas1": 24.24,
+      "cas2": 25.6
+    },
+    {
+      "start": 5,
+      "team": "Bojanovice",
+      "kategorie": "Sání",
+      "cas1": 25.4,
+      "cas2": 25.98
+    },
+    {
+      "start": 6,
+      "team": "Újezd",
+      "kategorie": "Sání",
+      "cas1": 25.67,
+      "cas2": 26.94
+    },
+    {
+      "start": 7,
+      "team": "Dešná",
+      "kategorie": "Sání",
+      "cas1": 31.32,
+      "cas2": 28.91
+    },
+    {
+      "start": 8,
+      "team": "Telč A",
+      "kategorie": "Sání",
+      "cas1": 30.78,
+      "cas2": 31.33
+    },
+    {
+      "start": 9,
+      "team": "Telč B",
+      "kategorie": "Sání",
+      "cas1": 45.78,
+      "cas2": 44.8
+    },
+    {
+      "start": 5,
+      "team": "Třebelovice",
+      "kategorie": "Muži",
+      "cas1": 15.17,
+      "cas2": 15.38,
+      "pokusy": [
+        [
+          15.17,
+          15.38
+        ],
+        [
+          "NP",
+          "NP"
+        ]
+      ]
+    },
+    {
+      "start": 4,
+      "team": "Krahulov",
+      "kategorie": "Muži",
+      "cas1": 15.8,
+      "cas2": 15.24,
+      "pokusy": [
+        [
+          17.34,
+          15.8
+        ],
+        [
+          15.8,
+          15.24
+        ]
+      ]
+    },
+    {
+      "start": 7,
+      "team": "Bojanovice",
+      "kategorie": "Muži",
+      "cas1": 16.2,
+      "cas2": 15.52,
+      "pokusy": [
+        [
+          20.85,
+          20.9
+        ],
+        [
+          16.2,
+          15.52
+        ]
+      ]
+    },
+    {
+      "start": 3,
+      "team": "Telč A",
+      "kategorie": "Muži",
+      "cas1": 16.06,
+      "cas2": 16.27,
+      "pokusy": [
+        [
+          17.21,
+          16.18
+        ],
+        [
+          16.06,
+          16.27
+        ]
+      ]
+    },
+    {
+      "start": 2,
+      "team": "Újezd",
+      "kategorie": "Muži",
+      "cas1": 17.03,
+      "cas2": 16.9,
+      "pokusy": [
+        [
+          17.03,
+          16.9
+        ],
+        [
+          17.95,
+          17.37
+        ]
+      ]
+    },
+    {
+      "start": 6,
+      "team": "Častohostice",
+      "kategorie": "Muži",
+      "cas1": 18.13,
+      "cas2": 18.64,
+      "pokusy": [
+        [
+          21.74,
+          21.49
+        ],
+        [
+          18.13,
+          18.64
+        ]
+      ]
+    },
+    {
+      "start": 9,
+      "team": "Dolní Lažany",
+      "kategorie": "Muži",
+      "cas1": 19.23,
+      "cas2": 19.78,
+      "pokusy": [
+        [
+          21.18,
+          24.15
+        ],
+        [
+          19.23,
+          19.78
+        ]
+      ]
+    },
+    {
+      "start": 1,
+      "team": "Telč B",
+      "kategorie": "Muži",
+      "cas1": 16.66,
+      "cas2": 21.08,
+      "pokusy": [
+        [
+          16.66,
+          21.08
+        ],
+        [
+          "NP",
+          "NP"
+        ]
+      ]
+    },
+    {
+      "start": 8,
+      "team": "Dešná",
+      "kategorie": "Muži",
+      "cas1": 23.4,
+      "cas2": 23.23,
+      "pokusy": [
+        [
+          23.4,
+          23.23
+        ],
+        [
+          29.24,
+          31.31
+        ]
+      ]
+    },
+    {
+      "start": 1,
+      "team": "Častohostice A",
+      "kategorie": "Ženy",
+      "cas1": 18.33,
+      "cas2": 18.82,
+      "pokusy": [
+        [
+          18.33,
+          18.82
+        ],
+        [
+          22.47,
+          22.69
+        ]
+      ]
+    },
+    {
+      "start": 3,
+      "team": "Krahulov",
+      "kategorie": "Ženy",
+      "cas1": 19.65,
+      "cas2": 20.01,
+      "pokusy": [
+        [
+          18.96,
+          18.91,
+          "NP"
+        ],
+        [
+          19.65,
+          20.01
+        ]
+      ]
+    },
+    {
+      "start": 4,
+      "team": "Častohostice B",
+      "kategorie": "Ženy",
+      "cas1": 20.04,
+      "cas2": 20.21,
+      "pokusy": [
+        [
+          20.04,
+          20.21
+        ],
+        [
+          "NP",
+          "NP"
+        ]
+      ]
+    },
+    {
+      "start": 2,
+      "team": "Šebkovice",
+      "kategorie": "Ženy",
+      "cas1": 22.59,
+      "cas2": 24.99,
+      "pokusy": [
+        [
+          22.59,
+          24.99
+        ],
+        [
+          "NP",
+          "NP"
+        ]
+      ]
+    }
+  ],
+  "done": {},
+  "phase": "results",
+  "finale": [],
+  "finaleVisible": false
+}

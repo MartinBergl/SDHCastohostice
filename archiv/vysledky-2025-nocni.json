@@ -1,0 +1,330 @@
+{
+  "meta": {
+    "exportDate": "2025-07-18T00:00:00.000Z",
+    "event": "Noční soutěž Častohostice",
+    "date": "18. července 2025",
+    "jenVyslednyCas": true
+  },
+  "data": [
+    {
+      "start": 28,
+      "team": "Police B",
+      "kategorie": "Muži",
+      "cas1": 14.18,
+      "cas2": null
+    },
+    {
+      "start": 9,
+      "team": "Dešná B",
+      "kategorie": "Muži",
+      "cas1": 14.35,
+      "cas2": null
+    },
+    {
+      "start": 33,
+      "team": "Výčapy A",
+      "kategorie": "Muži",
+      "cas1": 14.98,
+      "cas2": null
+    },
+    {
+      "start": 4,
+      "team": "Bojanovice",
+      "kategorie": "Muži",
+      "cas1": 15.57,
+      "cas2": null
+    },
+    {
+      "start": 17,
+      "team": "Vítonice",
+      "kategorie": "Muži",
+      "cas1": 15.85,
+      "cas2": null
+    },
+    {
+      "start": 3,
+      "team": "Grešlové Mýto",
+      "kategorie": "Muži",
+      "cas1": 16.48,
+      "cas2": null
+    },
+    {
+      "start": 21,
+      "team": "Slavíkovice",
+      "kategorie": "Muži",
+      "cas1": 17.21,
+      "cas2": null
+    },
+    {
+      "start": 5,
+      "team": "Lhotice",
+      "kategorie": "Muži",
+      "cas1": 19.86,
+      "cas2": null
+    },
+    {
+      "start": 12,
+      "team": "Újezd",
+      "kategorie": "Muži",
+      "cas1": 21.05,
+      "cas2": null
+    },
+    {
+      "start": 34,
+      "team": "Litohoř",
+      "kategorie": "Muži",
+      "cas1": 23.78,
+      "cas2": null
+    },
+    {
+      "start": 35,
+      "team": "Blížkovice",
+      "kategorie": "Muži",
+      "cas1": 27.5,
+      "cas2": null
+    },
+    {
+      "start": 18,
+      "team": "Blatnice",
+      "kategorie": "Muži",
+      "cas1": 30.2,
+      "cas2": null
+    },
+    {
+      "start": 6,
+      "team": "Telč",
+      "kategorie": "Muži",
+      "cas1": "NP",
+      "cas2": null
+    },
+    {
+      "start": 11,
+      "team": "Telč B",
+      "kategorie": "Muži",
+      "cas1": "NP",
+      "cas2": null
+    },
+    {
+      "start": 14,
+      "team": "Krahulov",
+      "kategorie": "Muži",
+      "cas1": "NP",
+      "cas2": null
+    },
+    {
+      "start": 30,
+      "team": "Vémyslice",
+      "kategorie": "Muži",
+      "cas1": "NP",
+      "cas2": null
+    },
+    {
+      "start": 31,
+      "team": "Blízkov",
+      "kategorie": "Muži",
+      "cas1": "NP",
+      "cas2": null
+    },
+    {
+      "start": 10,
+      "team": "Krahulov",
+      "kategorie": "Ženy",
+      "cas1": 17.22,
+      "cas2": null
+    },
+    {
+      "start": 39,
+      "team": "Častohostice A",
+      "kategorie": "Ženy",
+      "cas1": 19.38,
+      "cas2": null
+    },
+    {
+      "start": 29,
+      "team": "Černíč",
+      "kategorie": "Ženy",
+      "cas1": 23.46,
+      "cas2": null
+    },
+    {
+      "start": 19,
+      "team": "Častohostice B",
+      "kategorie": "Ženy",
+      "cas1": "NP",
+      "cas2": null
+    },
+    {
+      "start": 25,
+      "team": "Telč",
+      "kategorie": "Ženy",
+      "cas1": "NP",
+      "cas2": null
+    },
+    {
+      "start": 22,
+      "team": "Vítonice",
+      "kategorie": "PS12",
+      "cas1": 17.96,
+      "cas2": null
+    },
+    {
+      "start": 2,
+      "team": "Telč",
+      "kategorie": "PS12",
+      "cas1": 18.28,
+      "cas2": null
+    },
+    {
+      "start": 16,
+      "team": "Telč B",
+      "kategorie": "PS12",
+      "cas1": 18.28,
+      "cas2": null
+    },
+    {
+      "start": 13,
+      "team": "Lhotice",
+      "kategorie": "PS12",
+      "cas1": 19.43,
+      "cas2": null
+    },
+    {
+      "start": 23,
+      "team": "Újezd",
+      "kategorie": "PS12",
+      "cas1": 19.45,
+      "cas2": null
+    },
+    {
+      "start": 1,
+      "team": "Bojanovice",
+      "kategorie": "PS12",
+      "cas1": 19.9,
+      "cas2": null
+    },
+    {
+      "start": 7,
+      "team": "Slavíkovice",
+      "kategorie": "PS12",
+      "cas1": 21.1,
+      "cas2": null
+    },
+    {
+      "start": 15,
+      "team": "Dešná B",
+      "kategorie": "PS12",
+      "cas1": 21.12,
+      "cas2": null
+    },
+    {
+      "start": 27,
+      "team": "Blízkov",
+      "kategorie": "PS12",
+      "cas1": 21.21,
+      "cas2": null
+    },
+    {
+      "start": 40,
+      "team": "Litohoř",
+      "kategorie": "PS12",
+      "cas1": 22.2,
+      "cas2": null
+    },
+    {
+      "start": 32,
+      "team": "Černíč",
+      "kategorie": "PS12",
+      "cas1": 24.49,
+      "cas2": null
+    },
+    {
+      "start": 8,
+      "team": "Grešlové Mýto",
+      "kategorie": "PS12",
+      "cas1": "NP",
+      "cas2": null
+    }
+  ],
+  "done": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true,
+    "8": true,
+    "9": true,
+    "10": true,
+    "11": true,
+    "12": true,
+    "13": true,
+    "14": true,
+    "15": true,
+    "16": true,
+    "17": true,
+    "18": true,
+    "19": true,
+    "21": true,
+    "22": true,
+    "23": true,
+    "25": true,
+    "27": true,
+    "28": true,
+    "29": true,
+    "30": true,
+    "31": true,
+    "32": true,
+    "33": true,
+    "34": true,
+    "35": true,
+    "39": true,
+    "40": true
+  },
+  "phase": "results",
+  "finale": [
+    {
+      "start": 1,
+      "team": "Police B",
+      "cas1": 14.27,
+      "cas2": null,
+      "sourceStart": 28
+    },
+    {
+      "start": 2,
+      "team": "Výčapy A",
+      "cas1": 15.53,
+      "cas2": null,
+      "sourceStart": 33
+    },
+    {
+      "start": 3,
+      "team": "Dešná B",
+      "cas1": "NP",
+      "cas2": null,
+      "sourceStart": 9
+    },
+    {
+      "start": 4,
+      "team": "Bojanovice",
+      "cas1": "NP",
+      "cas2": null,
+      "sourceStart": 4
+    },
+    {
+      "start": 5,
+      "team": "Vítonice",
+      "cas1": "NP",
+      "cas2": null,
+      "sourceStart": 17
+    },
+    {
+      "start": 6,
+      "team": "Slavíkovice",
+      "cas1": 20.15,
+      "cas2": null,
+      "sourceStart": 21
+    }
+  ],
+  "finaleVisible": true
+}
