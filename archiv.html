@@ -200,6 +200,7 @@
     .rcard-times { text-align:right; }
     .rcard-best { font-family:'DM Mono',monospace; font-size:16px; font-weight:700; color:var(--red); }
     .rcard-detail { font-family:'DM Mono',monospace; font-size:11px; color:var(--sub); }
+    .rcard-detail .np-tag, .rcard-detail .dsq-tag { font-size:11px; letter-spacing:0; padding:0; border:0; background:none; }
 
     .theme-footer { display:flex; justify-content:center; padding:8px 16px 40px; }
     #themeToggle {
@@ -267,6 +268,11 @@
 //  Video ze soutěže připojíš řádkem  video: { id: '…', length: 'min:s' }
 //  kde id je 11 znaků z adresy na YouTube (za watch?v=).
 //  Soutěž bez řádku file nemá výsledky a ukáže se u ní jen video.
+//  Dva pokusy: cas1/cas2 je započítaný (lepší) pokus, oba jsou v  pokusy: [[levý, pravý], [levý, pravý]].
+//  Pokus uznaný jako neplatný i přes naměřené časy: [levý, pravý, 'NP'].
+//  Když je znám jen výsledný čas, patří do cas1 (cas2: null) a v JSON se do meta
+//  přidá "jenVyslednyCas": true — sloupce terčů se pak schovají (a startovní čísla,
+//  pokud je žádné družstvo nemá).
 // ─────────────────────────────────────────────────────
 const EVENTS = [
   {
@@ -289,6 +295,13 @@ const EVENTS = [
     date: '10. května 2025',
     note: 'Dětská soutěž — Mladší a Starší děti',
     file: 'archiv/vysledky-2025-detska.json',
+  },
+  {
+    id: 'nocni-2025', year: 2025,
+    name: 'Noční soutěž Častohostice',
+    date: '18. července 2025',
+    note: 'Muži, Ženy, PS12 + finále',
+    file: 'archiv/vysledky-2025-nocni.json',
   },
   {
     id: 'detska-2024', year: 2024,
@@ -315,6 +328,8 @@ const EVENTS = [
     id: 'memorial-2023', year: 2023,
     name: 'Memoriál Káje Hochmana',
     date: '17. června 2023',
+    note: 'Sání, Muži, Ženy',
+    file: 'archiv/vysledky-2023-memorial.json',
     video: { id: 'kcP5FNd03GE', length: '7:53' },
   },
   {
@@ -330,6 +345,13 @@ const EVENTS = [
     date: '14. května 2022',
     note: 'Dětská soutěž — Mladší a Starší děti',
     file: 'archiv/vysledky-2022-detska.json',
+  },
+  {
+    id: 'memorial-2022', year: 2022,
+    name: 'Memoriál Káje Hochmana',
+    date: '11. června 2022',
+    note: 'Sání, Muži, Ženy',
+    file: 'archiv/vysledky-2022-memorial.json',
   },
   {
     id: 'nocni-2022', year: 2022,
@@ -350,6 +372,8 @@ const EVENTS = [
     id: 'memorial-2021', year: 2021,
     name: 'Memoriál Káje Hochmana',
     date: '25. září 2021',
+    note: 'Sání, Muži, Ženy',
+    file: 'archiv/vysledky-2021-memorial.json',
     video: { id: '56IEpsaw7Ow', length: '8:07' },
   },
   {
@@ -370,7 +394,8 @@ const EVENTS = [
   },
 ];
 
-const CATEGORIES = ["Mladší děti","Starší děti","Muži","Ženy","PS12","Smíšený dorost","Nezařazeno"];
+// Sání je zvláštní disciplína memoriálu — běží ji družstva, která jsou i v Mužích a Ženách
+const CATEGORIES = ["Sání","Mladší děti","Starší děti","Muži","Ženy","PS12","Smíšený dorost","Nezařazeno"];
 const BADGE = { "Mladší děti":"cb-ml", "Starší děti":"cb-st", "Muži":"cb-muzi", "Ženy":"cb-zeny", "PS12":"cb-ps12", "Smíšený dorost":"cb-dorost", "Nezařazeno":"cb-nz" };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -409,6 +434,12 @@ const fmtTime = v => {
   if (typeof v === 'number') return v.toFixed(2);
   return '—';
 };
+
+// Jeden ze dvou pokusů jako „levý / pravý“; neplatný jen jednou
+const fmtPokus = ([l, p, vysl]) => l === p && typeof l !== 'number' ? fmtTime(l)
+  : `${fmtTime(l)} / ${fmtTime(p)}${vysl ? ' ' + fmtTime(vysl) : ''}`;
+// Je tenhle pokus ten započítaný?
+const isCounted = (d, p) => p[0] === d.cas1 && p[1] === d.cas2;
 
 const fmtBest = bt => {
   if (bt === null || bt === undefined) return null;
@@ -619,7 +650,7 @@ function renderResults(ev, json) {
   let html = `<div class="result-head">
     <div>
       <div class="result-title">${esc(ev.name)}</div>
-      <div class="result-date">${esc(ev.date)} · ${teams.length} družstev</div>
+      <div class="result-date">${esc(ev.date)} · ${teams.filter(d => d.kategorie !== 'Sání').length} družstev</div>
     </div>
     <button class="export-btn" onclick="exportXLSX()" title="Stáhnout výsledky jako tabulku Excel">⬇ Stáhnout výsledky (Excel)</button>
   </div>${videoHtml(ev)}`;
@@ -631,19 +662,21 @@ function renderResults(ev, json) {
   }
   cats.forEach(cat => {
     const rows = teams.filter(d => d.kategorie === cat).sort(cmpBest);
-    html += renderCategory(cat, rows);
+    html += renderCategory(cat, rows, false, json.meta?.jenVyslednyCas === true);
   });
 
   // Finále (pokud export obsahuje finalisty)
   const fin = Array.isArray(json.finale) ? json.finale.filter(Boolean) : [];
   if (fin.length) {
-    html += renderCategory('Finále', [...fin].sort(cmpBest), true);
+    html += renderCategory('Finále', [...fin].sort(cmpBest), true, json.meta?.jenVyslednyCas === true);
   }
 
   content.innerHTML = html;
 }
 
-function renderCategory(title, rows, isFinale = false) {
+function renderCategory(title, rows, isFinale = false, onlyBest = false) {
+  const showStart = !onlyBest || rows.some(hasStart);
+  const twoRuns = rows.some(d => d.pokusy);
   const leader = rows.length ? bestTime(rows[0]) : null;
   const leaderNum = typeof leader === 'number' ? leader : null;
 
@@ -664,10 +697,10 @@ function renderCategory(title, rows, isFinale = false) {
 
     return `<tr class="${rc}">
       <td style="width:52px"><span class="rank ${rankCls}">${rankTxt}</span></td>
-      <td style="width:56px;text-align:center">${hasStart(d) ? `<span class="snum">${esc(d.start)}</span>` : ''}</td>
+      ${!showStart ? '' : `<td style="width:56px;text-align:center">${hasStart(d) ? `<span class="snum">${esc(d.start)}</span>` : ''}</td>`}
       <td><span class="tname">${esc(d.team)}</span></td>
-      <td class="tcell ${c1best?'best':''}">${fmtTime(d.cas1)}</td>
-      <td class="tcell ${c2best?'best':''}">${fmtTime(d.cas2)}</td>
+      ${onlyBest ? '' : d.pokusy ? d.pokusy.map(p => `<td class="tcell ${isCounted(d, p) ? 'best' : ''}">${fmtPokus(p)}</td>`).join('') : `<td class="tcell ${c1best?'best':''}">${fmtTime(d.cas1)}</td>
+      <td class="tcell ${c2best?'best':''}">${fmtTime(d.cas2)}</td>`}
       ${bestStr !== null ? `<td class="best-col">${bestStr}</td>` : '<td class="best-col empty">—</td>'}
       ${gapHtml}
     </tr>`;
@@ -687,7 +720,8 @@ function renderCategory(title, rows, isFinale = false) {
       </div>
       <div class="rcard-times">
         <div class="rcard-best">${bestStr ?? '—'}</div>
-        ${btNum ? `<div class="rcard-detail">${fmtTime(d.cas1)} / ${fmtTime(d.cas2)}</div>` : ''}
+        ${d.pokusy ? d.pokusy.map((p, k) => `<div class="rcard-detail">${k + 1}. pokus ${fmtPokus(p)}</div>`).join('')
+          : btNum && !onlyBest ? `<div class="rcard-detail">${fmtTime(d.cas1)} / ${fmtTime(d.cas2)}</div>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -701,10 +735,10 @@ function renderCategory(title, rows, isFinale = false) {
     <table>
       <thead><tr>
         <th style="width:52px">Poř.</th>
-        <th class="c" style="width:56px">St. č.</th>
+        ${!showStart ? '' : '<th class="c" style="width:56px">St. č.</th>'}
         <th>Družstvo</th>
-        <th class="c">Levý terč</th>
-        <th class="c">Pravý terč</th>
+        ${onlyBest ? '' : twoRuns ? '<th class="c">1. pokus (L / P)</th><th class="c">2. pokus (L / P)</th>'
+          : '<th class="c">Levý terč</th><th class="c">Pravý terč</th>'}
         <th class="c">Výsledný čas</th>
         <th class="c">Ztráta</th>
       </tr></thead>
@@ -747,9 +781,17 @@ function exportXLSX() {
     return cell(parseFloat(val.toFixed(2)), isBest ? sTimeB : sTime);
   };
 
+  const pokusText = ([l, p, vysl]) => l === p && typeof l !== 'number' ? l
+    : [l, p].map(v => typeof v === 'number' ? v.toFixed(2) : v).join(' / ') + (vysl ? ` (${vysl})` : '');
+
   const rows = [], merges = [];
   let r = 0;
-  const COLS = 6;
+  // Když nejsou známé časy na terčích, jejich sloupce se vynechají
+  // (a startovní čísla, pokud je žádné družstvo nemá)
+  const onlyBest = currentJson.meta?.jenVyslednyCas === true;
+  const showStart = !onlyBest || (currentJson.data || []).some(d => d && hasStart(d));
+  const pick = row => row.filter((_, i) => !(onlyBest && (i === 3 || i === 4)) && !(i === 1 && !showStart));
+  const COLS = pick([0, 1, 2, 3, 4, 5]).length;
   const fullRow = (text, style) => {
     rows.push(Array.from({ length: COLS }, (_, i) => cell(i === 0 ? text : '', style)));
     merges.push({ s:{ r, c:0 }, e:{ r, c:COLS-1 } });
@@ -774,10 +816,11 @@ function exportXLSX() {
 
   sections.forEach(sec => {
     fullRow(`${sec.title.toUpperCase()} (${sec.rows.length})`, sec.fin ? sFinHdr : sCatHdr);
-    rows.push([
+    const twoRuns = sec.rows.some(d => d.pokusy);
+    rows.push(pick([
       cell('Pořadí', sColHdr), cell('St. č.', sColHdr), cell('Družstvo', sColHdr),
-      cell('Levý terč (s)', sColHdr), cell('Pravý terč (s)', sColHdr), cell('Výsledný čas (s)', sColHdr)
-    ]);
+      cell(twoRuns ? '1. pokus L / P' : 'Levý terč (s)', sColHdr), cell(twoRuns ? '2. pokus L / P' : 'Pravý terč (s)', sColHdr), cell('Výsledný čas (s)', sColHdr)
+    ]));
     r++;
 
     sec.rows.forEach((d, i) => {
@@ -798,14 +841,14 @@ function exportXLSX() {
         const src = teams.find(t => t.start === d.sourceStart);
         if (src && src.kategorie && src.kategorie !== 'Nezařazeno') name += ` (${src.kategorie})`;
       }
-      rows.push([
+      rows.push(pick([
         cell(rankTxt, { ...rowStyle, alignment:{ horizontal:'center' } }),
         cell(d.start, { ...rowStyle, alignment:{ horizontal:'center' } }),
         cell(name, rowStyle),
-        timeCell(d.cas1, c1worst),
-        timeCell(d.cas2, c2worst),
+        ...(d.pokusy ? d.pokusy.map(p => cell(pokusText(p), isCounted(d, p) ? sTimeB : sTime))
+          : [timeCell(d.cas1, c1worst), timeCell(d.cas2, c2worst)]),
         bestCell
-      ]);
+      ]));
       r++;
     });
     rows.push([cell('', sNormal)]); r++;
@@ -817,7 +860,7 @@ function exportXLSX() {
     if (ws[addr]) ws[addr].s = c.s;
   }));
   ws['!merges'] = merges;
-  ws['!cols'] = [{ wch:8 }, { wch:7 }, { wch:30 }, { wch:14 }, { wch:14 }, { wch:16 }];
+  ws['!cols'] = pick([{ wch:8 }, { wch:7 }, { wch:30 }, { wch:14 }, { wch:14 }, { wch:16 }]);
   XLSX.utils.book_append_sheet(wb, ws, 'Výsledky');
 
   try {

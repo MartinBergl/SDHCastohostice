@@ -32,6 +32,11 @@ a edituje se přímo.
   Facebook živé video na cizím webu v telefonu nepřehraje, proto tam návštěvník dostane jen odkaz (`IS_MOBILE`).
 - Archiv, pole `EVENTS`: `video: { id, length }` připojí k soutěži video z YouTube, položka bez `file` nemá výsledky
   a ukáže jen video. Některá videa YouTube na `127.0.0.1` nepřehraje („Video není možné přehrát“), na webu hrají.
+- Archivní JSON s `meta.jenVyslednyCas: true` má jen výsledný čas (v `cas1`, `cas2` je `null`). Archiv i export pak
+  schovají sloupce terčů (a startovní čísla, pokud je žádné družstvo nemá).
+- Archiv, Memoriál Káje Hochmana: kategorie `Sání` je zvláštní disciplína týchž družstev, do počtu družstev se nepočítá.
+  `pokusy: [[levý, pravý], [levý, pravý]]` jsou dva pokusy, `cas1`/`cas2` je ten započítaný (lepší) — řadí se jen podle něj.
+  Pokus zrušený i přes naměřené časy má třetí hodnotu: `[levý, pravý, 'NP']`.
 - `localStorage` admina: `sdh_offline_queue` — zápisy, které Firebase ještě nepotvrdil;
   `sdh_admin_snapshot` — kopie posledního stavu soutěže. Použije se jen při načtení stránky bez internetu,
   nejvýš 12 hodin stará, a odhlášením se smaže.
