@@ -653,13 +653,21 @@
     .cat-nav { display:none; }
     @media (max-width: 700px) {
       body:not(.tv-mode) .cat-nav.visible {
-        display:flex; gap:8px; position:sticky; top:0; z-index:20; margin-top:16px;
-        padding:8px 16px; background:var(--bg); border-bottom:1px solid var(--border);
+        display:flex; gap:8px; position:sticky; top:0; z-index:20;
+        padding:10px 16px; background:var(--bg); border-bottom:1px solid var(--border);
         overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
       }
       .cat-nav::-webkit-scrollbar { display:none; }
+      /* Vystředění přes okraje krajních čipů: kdyby se na šířku nevešly,
+         jde lišta pořád posunout až na začátek (justify-content by ho uřízl) */
+      .cat-chip:first-child { margin-left:auto; }
+      .cat-chip:last-child { margin-right:auto; }
+      /* První viditelný blok (finále, jinak souhrn) navazuje rovnou na lištu,
+         -1px spojí obě linky do jedné */
+      .cat-nav.visible + .finale-section,
+      .cat-nav.visible + .finale-section[style*="none"] + .summary-bar { margin-top:-1px; }
       /* Nadpis kategorie se po skoku nesmí schovat pod lištu */
-      .category-block { scroll-margin-top:54px; }
+      .category-block { scroll-margin-top:58px; }
     }
     .cat-chip {
       flex:none; height:38px; padding:0 16px; border-radius:99px;
