@@ -647,6 +647,27 @@
       .summary-cell + .summary-cell { border-left: none; border-top: 1px solid var(--border); }
       .summary-cell-value { font-size: 22px; }
     }
+    /* ── LIŠTA KATEGORIÍ (jen mobil) ──
+       Čipy skočí na výsledky kategorie. Lišta drží nahoře i při posouvání,
+       na mobilu se tam nic jiného nelepí (hlavička listiny je tu static). */
+    .cat-nav { display:none; }
+    @media (max-width: 700px) {
+      body:not(.tv-mode) .cat-nav.visible {
+        display:flex; gap:8px; position:sticky; top:0; z-index:20; margin-top:16px;
+        padding:8px 16px; background:var(--bg); border-bottom:1px solid var(--border);
+        overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+      }
+      .cat-nav::-webkit-scrollbar { display:none; }
+      /* Nadpis kategorie se po skoku nesmí schovat pod lištu */
+      .category-block { scroll-margin-top:54px; }
+    }
+    .cat-chip {
+      flex:none; height:38px; padding:0 16px; border-radius:99px;
+      border:1px solid var(--border); background:var(--surface); color:var(--text);
+      font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;
+    }
+    .cat-chip.active { background:var(--red); border-color:var(--red); color:#fff; }
+    .cat-chip:focus-visible { outline:2px solid var(--red); outline-offset:2px; }
     /* ── SPONZOŘI ── */
     /* Odkaz na archiv výsledků */
     .archive-link-wrap { display:flex; justify-content:center; padding:8px 48px 4px; }
@@ -1556,6 +1577,7 @@
 
 <div id="phaseBanner"></div>
 
+<nav class="cat-nav" id="catNav" aria-label="Kategorie výsledků"></nav>
 <div class="finale-section" id="finaleSection" style="display:none"></div>
 <div class="summary-bar" id="summaryBar" style="display:none"></div>
 
@@ -1628,12 +1650,14 @@
 <div class="sponsors-section">
   <div class="sponsors-title">Děkujeme sponzorům soutěže</div>
   <div class="sponsors-grid">
+    <!-- Skryté logo, pro zobrazení odstranit tento řádek a řádek s koncem komentáře
     <div class="sponsor-item">
       <picture>
         <source srcset="images/model.webp" type="image/webp" />
         <img src="images/model.png" alt="MODEL" class="sponsor-img" loading="lazy" decoding="async" />
       </picture>
     </div>
+    -->
     <div class="sponsor-item">
       <picture>
         <source srcset="images/rhea.webp" type="image/webp" />
@@ -1677,7 +1701,7 @@
       </picture>
     </div>
   </div>
-  <div style="margin-top:20px; font-size:12px; color:var(--muted); text-align:center;">Copyright &copy; 2026 Martin Bergl</div>
+  <div style="margin-top:20px; font-size:12px; color:var(--muted); text-align:center;">Copyright &copy; 2027 Martin Bergl</div>
   <div style="margin-top:12px; text-align:center;">
     <button id="themeToggle" title="Přepnout tmavý/světlý režim" onclick="toggleTheme()">🌙 Tmavý režim</button>
   </div>
@@ -3436,7 +3460,7 @@ function renderResults() {
   el.innerHTML = '';
 
   // Návštěvníci vidí výsledky jen ve fázi 'results'
-  if (!isAdmin && phase !== 'results') return;
+  if (!isAdmin && phase !== 'results') { renderCatNav(); return; }
 
   CATEGORIES.forEach(cat => {
     function hasTime(d) {
@@ -3542,7 +3566,57 @@ function renderResults() {
       <div class="result-cards">${cardsHtml}</div>`;
     el.appendChild(block);
   });
+  renderCatNav();
 }
+
+// ── LIŠTA KATEGORIÍ (mobil) ──────────────────────────
+// Čipy vznikají z bloků, které na stránce opravdu jsou — kategorie bez
+// výsledků tedy čip nemá a skok vždy najde svůj cíl.
+let catNavActive = null;
+
+function renderCatNav() {
+  const nav = document.getElementById('catNav');
+  if (!nav) return;
+  const cats = [...document.querySelectorAll('#content .category-block')].map(b => b.dataset.cat);
+  // Překreslit jen při změně kategorií, jinak by se s každým zapsaným
+  // časem vrátilo vodorovné posunutí lišty na začátek
+  const sig = cats.join('|');
+  if (nav.dataset.sig !== sig) {
+    nav.dataset.sig = sig;
+    nav.innerHTML = cats.map(c => `<button type="button" class="cat-chip" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+    nav.classList.toggle('visible', cats.length > 0);
+    catNavActive = null;
+  }
+  updateCatNavActive();
+}
+
+// Zvýrazní kategorii, kterou má návštěvník právě pod lištou
+function updateCatNavActive() {
+  const nav = document.getElementById('catNav');
+  if (!nav || !nav.offsetHeight) return; // počítač, TV nebo žádné výsledky
+  const line = nav.getBoundingClientRect().bottom + 24;
+  let current = null;
+  document.querySelectorAll('#content .category-block').forEach(b => {
+    if (b.getBoundingClientRect().top <= line) current = b.dataset.cat;
+  });
+  if (current === catNavActive) return;
+  catNavActive = current;
+  nav.querySelectorAll('.cat-chip').forEach(chip => {
+    const on = chip.dataset.cat === current;
+    chip.classList.toggle('active', on);
+    if (on) chip.setAttribute('aria-current', 'true'); else chip.removeAttribute('aria-current');
+    // Posouvá se jen lišta — scrollIntoView by přerušil posun stránky
+    if (on) nav.scrollLeft = chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2;
+  });
+}
+
+document.getElementById('catNav')?.addEventListener('click', e => {
+  const cat = e.target.closest('.cat-chip')?.dataset.cat;
+  if (!cat) return;
+  const block = [...document.querySelectorAll('#content .category-block')].find(b => b.dataset.cat === cat);
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  block?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+});
 
 // ── STARTOVNÍ LISTINA ────────────────────────────────
 function timeDisplay(val) {
@@ -5748,6 +5822,7 @@ window.addEventListener('scroll', () => {
   const scrolled = window.scrollY > 300;
   if (_scrollBtn) _scrollBtn.classList.toggle('visible', scrolled);
   if (_progressFloat) _progressFloat.classList.toggle('scroll-hidden', !scrolled);
+  updateCatNavActive();
 }, { passive: true });
 window.openImportModal     = openImportModal;
 window.closeImportModal    = closeImportModal;
