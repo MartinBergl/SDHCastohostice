@@ -574,6 +574,24 @@
     body.tv-mode { zoom: 1.15; } /* mírné zvětšení pro čitelnost z dálky */
     body.tv-mode .header { padding-top:14px; padding-bottom:14px; } /* kompaktnější, ať zbyde místo na tabulky */
     body.tv-mode .startlist-section { border-top:none; padding-top:16px; }
+    /* QR kód s adresou webu v hlavičce vpravo. Schválně není připnutý přes
+       obsah — zakrýval by sloupce s časy. Bílý okraj kódu je nutný k přečtení. */
+    body.tv-mode.has-qr .header { position:relative; display:flex; align-items:center; min-height:184px; box-sizing:border-box; }
+    body.tv-mode.has-qr .header-inner { width:100%; }
+    #tvQr { position:absolute; right:40px; top:0; bottom:0; display:none; align-items:center; gap:12px; text-align:right; }
+    body.tv-mode.has-qr #tvQr { display:flex; }
+    #tvQr img { width:176px; height:176px; border-radius:6px; }
+    #tvQr b { display:block; font-size:17px; line-height:1.25; white-space:nowrap; color:var(--text); }
+    #tvQr span { font-size:13px; font-weight:500; color:var(--sub); }
+    /* Užší obrazovka: kód bez popisku, nadpis se znaky uhne doleva */
+    @media (max-width: 1890px) {
+      #tvQr > div { display:none; }
+      body.tv-mode.has-qr .header { padding-right:232px; }
+    }
+    @media (max-width: 1100px) {
+      body.tv-mode.has-qr .header { padding-right:32px; min-height:0; }
+      body.tv-mode.has-qr #tvQr { display:none; }
+    }
     /* Sponzoři na TV ve stejné mřížce jako na stránce (dlaždice vedle sebe),
        ať sekce nezabírá zbytečnou výšku */
     body.tv-mode .sponsors-grid { gap:20px; }
@@ -1692,6 +1710,7 @@
     <div class="history-panel" id="annPanel" style="display:none"></div>
     <div class="history-panel" id="streamPanel" style="display:none"></div>
     <div class="history-panel" id="tvPanel" style="display:none"></div>
+    <div class="history-panel" id="qrPanel" style="display:none"></div>
   </div>
 </div>
 <div class="settings-overlay" id="settingsOverlay" onclick="toggleSettingsDrawer()"></div>
@@ -2989,6 +3008,7 @@ onAuthStateChanged(auth, user => {
     renderProfilePanel();
     renderStream();
     renderStreamPanel();
+    renderQrPanel();
     renderPhaseBanner(); // návštěvník znovu uvidí pozvánku aktivního profilu
     // Zastav auto-logout timer
     stopAutoLogout();
@@ -3100,6 +3120,7 @@ onAuthStateChanged(auth, user => {
     renderProfilePanel();
     renderStream();
     renderStreamPanel();
+    renderQrPanel();
   }
 });
 
@@ -5470,6 +5491,7 @@ function tvDurations() {
 onValue(ref(db, 'tvConfig'), snap => {
   tvConfig = snap.exists() ? snap.val() : null;
   renderTvPanel();
+  renderTvQr();
   if (TV_MODE) {
     // Vzhled televize řídí admin na dálku (světlý/tmavý)
     if (tvConfig?.theme) applyTheme(tvConfig.theme === 'dark');
@@ -5589,6 +5611,18 @@ function tvTick() {
   const dur = tvDurations();
   tvTimer = setTimeout(() => { tvIndex++; tvTick(); },
     slide.type === 'startlist' ? dur.list : dur.res);
+}
+
+// QR kód v hlavičce televize — v nastavení TV režimu jde vypnout
+function renderTvQr() {
+  if (!TV_MODE) return;
+  if (!document.getElementById('tvQr')) {
+    document.querySelector('.header').insertAdjacentHTML('beforeend', `<div id="tvQr">
+      <div><b>Živé výsledky<br>v mobilu</b><span>sdhcastohostice.cz</span></div>
+      <img src="images/qr-web.svg" alt="QR kód s adresou sdhcastohostice.cz" />
+    </div>`);
+  }
+  document.body.classList.toggle('has-qr', tvConfig?.qr !== false);
 }
 
 // Indikátor: tečky u spodního okraje (aktivní slajd červeně)
@@ -5755,11 +5789,46 @@ function renderTvPanel() {
             <input type="checkbox" class="tv-view-cb" value="finale" ${pinViews.includes('finale') ? 'checked' : ''} /> Finále
           </label>
         </div>
+        <label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;">
+          <input type="checkbox" id="tvQrOn" ${tvConfig?.qr !== false ? 'checked' : ''} /> Ukazovat v hlavičce QR kód s adresou webu
+        </label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="countdown-admin-btn" onclick="saveTvConfig()">✓ Uložit nastavení</button>
         </div>
       </div>
     </div>`;
+}
+
+// ── ADMIN PANEL QR KÓDU ──────────────────────────────
+// Hotové soubory v images/, kód vede přímo na web bez cizí služby
+function renderQrPanel() {
+  const panel = document.getElementById('qrPanel');
+  if (!panel) return;
+  panel.style.display = isAdmin ? '' : 'none';
+  if (!isAdmin) { panel.innerHTML = ''; return; }
+  panel.innerHTML = `
+    <div class="history-header" onclick="toggleQrAccordion()" style="cursor:pointer;user-select:none;">
+      <span class="history-title">📱 QR kód na plakát</span>
+      <span class="history-toggle" id="qrToggleIcon">▼ zobrazit</span>
+    </div>
+    <div class="history-body" id="qrBody">
+      <div style="padding:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+        <img src="images/qr-web.svg" alt="QR kód s adresou sdhcastohostice.cz" loading="lazy" width="150" height="150" style="border-radius:8px;border:1px solid var(--border);" />
+        <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.5;">
+          <div>Otevře <b>sdhcastohostice.cz</b> — pozvánku i živé výsledky. Platí pro všechny soutěže a ročníky.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="admin-btn" style="text-decoration:none;" href="images/qr-web.png" download="qr-sdhcastohostice.png">⬇ Obrázek (PNG)</a>
+            <a class="admin-btn" style="text-decoration:none;" href="images/qr-web.svg" download="qr-sdhcastohostice.svg">⬇ Pro tisk (SVG)</a>
+          </div>
+          <div style="font-size:12px;color:var(--sub);">Na plakát aspoň 3 × 3 cm. Bílý okraj kolem kódu neořezávej, bez něj se hůř čte.</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function toggleQrAccordion() {
+  const isOpen = document.getElementById('qrBody')?.classList.toggle('open');
+  document.getElementById('qrToggleIcon').textContent = isOpen ? '▲ skrýt' : '▼ zobrazit';
 }
 
 // Zapnout/ztlumit řádek zaškrtávátek podle zvoleného režimu
@@ -5795,7 +5864,8 @@ function saveTvConfig() {
     }
     pin = views.join(',');
   }
-  set(ref(db, 'tvConfig'), { list, vysledky, projeti, theme, pin })
+  const qr = document.getElementById('tvQrOn')?.checked ?? true;
+  set(ref(db, 'tvConfig'), { list, vysledky, projeti, theme, pin, qr })
     .catch(e => reportDirectError('Nastavení TV režimu', e));
 }
 
@@ -5914,6 +5984,7 @@ window.toggleTvAccordion = toggleTvAccordion;
 window.toggleSettingsDrawer = toggleSettingsDrawer;
 window.saveTvConfig = saveTvConfig;
 window.copyTvLink   = copyTvLink;
+window.toggleQrAccordion = toggleQrAccordion;
 window.offlineQueueFlush = offlineQueueFlush;
 window.dismissRejected   = dismissRejected;
 window.updateTvModeUI = updateTvModeUI;
