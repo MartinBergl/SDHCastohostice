@@ -1422,6 +1422,33 @@
     #reconnectToast.visible { display: block; }
     @keyframes slideUp { from { opacity:0; transform:translateX(-50%) translateY(12px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
 
+    /* ── ODMÍTNUTÝ ZÁPIS (jen admin) ── */
+    #writeError {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9990;
+      box-sizing: border-box;
+      width: min(560px, calc(100vw - 24px));
+      max-height: 60vh;
+      overflow-y: auto;
+      background: #b91c1c;
+      color: #fff;
+      font-size: 14px;
+      line-height: 1.45;
+      padding: 14px 18px;
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.35);
+    }
+    #writeError.visible { display: block; }
+    #writeError strong { font-size: 15px; }
+    #writeError ul { margin: 8px 0; padding-left: 20px; font-weight: 600; overflow-wrap: anywhere; }
+    #writeError .we-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    #writeError button { font: inherit; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 8px; border: 1px solid #fff; background: transparent; color: #fff; cursor: pointer; }
+    #writeError button.we-main { background: #fff; color: #b91c1c; }
+
     /* ── IMPORT MODAL ── */
     #importModal {
       display: none;
@@ -1547,6 +1574,7 @@
 
 <!-- Toast při obnovení připojení -->
 <div id="reconnectToast">✅ Připojení obnoveno — synchronizuji data…</div>
+<div id="writeError" role="alert"></div>
 
 <button id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Zpět nahoru">⬆</button>
 <div id="progressFloat" class="scroll-hidden"></div>
@@ -1898,7 +1926,9 @@ function saveTeamPatch(startNum) {
   patch[`data/${idx}/cas2`]     = row.cas2     ?? null;
   patch[`data/${idx}/zapisCas`] = row.zapisCas ?? null;
 
-  dbWrite({ type: 'update', key: `patch_${startNum}`, patch });
+  const t = v => typeof v === 'number' ? v.toFixed(2) : v ?? '—';
+  const casy = row.cas1 == null && row.cas2 == null ? 'smazání času' : `${t(row.cas1)} / ${t(row.cas2)}`;
+  dbWrite({ type: 'update', key: `patch_${startNum}`, patch, label: `Čas — č. ${startNum} ${row.team}: ${casy}` });
 }
 
 // ── OPTIMALIZACE: patch celého záznamu (přejmenování/kategorie) ─
@@ -1910,7 +1940,7 @@ function saveTeamFullPatch(startNum) {
   ['start','team','kategorie','cas1','cas2','zapisCas'].forEach(k => {
     patch[`data/${idx}/${k}`] = row[k] ?? null;
   });
-  dbWrite({ type: 'update', key: `fullpatch_${startNum}`, patch });
+  dbWrite({ type: 'update', key: `fullpatch_${startNum}`, patch, label: `Úprava družstva — č. ${startNum} ${row.team} (${row.kategorie})` });
 }
 
 // ── OPTIMALIZACE: done jako objekt s klíčem per-tým ──
@@ -1937,7 +1967,7 @@ let announcement = null; // null nebo { active: bool, text: string, type: 'red'|
 
 function saveAnnouncement() {
   set(ref(db, 'announcement'), announcement ?? null)
-    .catch(e => console.error('Firebase saveAnnouncement:', e));
+    .catch(e => reportDirectError('Oznámení', e));
 }
 
 function renderAnnouncement() {
@@ -2187,7 +2217,7 @@ let countdownTarget = null; // ISO string nebo null
 let _countdownTimer = null;
 
 function saveCountdown() {
-  set(ref(db, 'countdown'), countdownTarget ?? null).catch(e => console.error('Firebase saveCountdown:', e));
+  set(ref(db, 'countdown'), countdownTarget ?? null).catch(e => reportDirectError('Odpočet', e));
 }
 
 function setCountdown(isoStr) {
@@ -2952,6 +2982,8 @@ onAuthStateChanged(auth, user => {
     editLock = null;
     // Okno s TV režimem kopii přihlášeného admina mazat nesmí
     if (!user && !TV_MODE) clearSnapshot();
+    _directErrors = [];
+    renderWriteError();
     renderAdminBar();
     renderHistory();
     renderProfilePanel();
@@ -2973,7 +3005,9 @@ onAuthStateChanged(auth, user => {
 
     // Při startu: pokud je fronta neprázdná a jsme online, synchronizuj
     // (fronta mohla vzniknout při předchozím výpadku a přežít reload stránky)
+    // Odešlou se i zápisy, které databáze před novým přihlášením odmítla
     offlineQueueFlush();
+    renderWriteError();
     // Bez spojení ukaž poslední uloženou listinu, ať jde zapisovat dál
     setTimeout(restoreSnapshot, SNAPSHOT_WAIT_MS);
 
@@ -4458,6 +4492,7 @@ function updateOfflineQueueDisplay() {
   if (countEl) countEl.textContent = q.length;
   if (infoEl)  infoEl.classList.toggle('visible', q.length > 0);
   if (isAdmin && !isConnected) renderAdminBar(); // počet ve frontě se ukazuje jen offline
+  renderWriteError();
 }
 
 // Zápisy předané Firebase, které čekají na potvrzení. Při výpadku je SDK
@@ -4473,7 +4508,7 @@ function dbWrite(op) {
   // Odeslat až po dokončení celé úpravy: odeslání staršího zápisu z fronty
   // hned vyvolá listener a ten vymění pole data — rozepsaný čas by se ztratil
   if (stored) queueMicrotask(offlineQueueFlush);
-  else sendOp(op).catch(e => console.error('Zápis do Firebase selhal:', op.key, e));
+  else sendOp(op).catch(e => reportDirectError(opLabel(op), e));
 }
 
 async function sendOp(op) {
@@ -4489,14 +4524,75 @@ function offlineQueueFlush() {
     q.forEach(op => { if (!op.id) op.id = `${SESSION_ID}-${++_opSeq}`; });
     offlineQueueSave(q);
   }
-  q.filter(op => !_sentOps.has(op.id)).forEach(op => {
+  // Odmítnutý zápis se zkusí znovu s dalším zápisem (jde ve frontě před ním).
+  // Ne však, když už po něm něco novějšího prošlo nebo je na cestě — přepsal by to.
+  q.filter((op, i) => !_sentOps.has(op.id) && !op.stale
+    && !(op.rejected && q.slice(i + 1).some(o => _sentOps.has(o.id)))).forEach(op => {
     _sentOps.add(op.id);
     sendOp(op)
-      .then(() => offlineQueueSave(offlineQueueLoad().filter(o => o.id !== op.id)))
-      // Neúspěšný zápis zůstane ve frontě a zkusí se znovu s dalším zápisem
-      .catch(e => console.error('Zápis do Firebase selhal:', op.key, e))
+      .then(() => {
+        const rest = offlineQueueLoad().filter(o => o.id !== op.id);
+        // Novější zápis prošel: odmítnutý už znovu neposílat, přepsal by ho
+        rest.forEach(o => { if (o.rejected) o.stale = true; });
+        offlineQueueSave(rest);
+      })
+      // Odmítnutý zápis zůstane ve frontě a admin o něm dostane zprávu
+      .catch(e => {
+        console.error('Zápis do Firebase selhal:', op.key, e);
+        const rest = offlineQueueLoad();
+        const own = rest.find(o => o.id === op.id);
+        if (own) { own.rejected = true; offlineQueueSave(rest); }
+      })
       .finally(() => { _sentOps.delete(op.id); updateOfflineQueueDisplay(); });
   });
+}
+
+// ── ODMÍTNUTÝ ZÁPIS ───────────────────────────────────
+// Když databáze zápis odmítne (pravidla, neplatné přihlášení), Firebase změnu
+// na stránce vrátí zpět a čas by zmizel beze slova. Admin proto dostane zprávu
+// s tím, co se neuložilo. Seznam se čte z fronty, přežije tedy i obnovení stránky.
+let _directErrors = []; // zápisy mimo frontu (oznámení, odpočet, TV, zámek)
+
+function opLabel(op) {
+  if (op.label) return op.label;
+  const names = { data: 'Startovní listina', done: 'Označení odběhnutých družstev',
+    finale: 'Finále (finalisté a časy)', phase: 'Viditelnost pro návštěvníky', history: 'Historie změn' };
+  return names[op.key] || (/patch_\d+$/.test(op.key) ? `Družstvo č. ${op.key.split('_').pop()}` : op.key);
+}
+
+function reportDirectError(label, e) {
+  console.error('Zápis do Firebase selhal:', label, e);
+  if (!_directErrors.includes(label)) _directErrors.push(label);
+  renderWriteError();
+}
+
+function renderWriteError() {
+  const el = document.getElementById('writeError');
+  if (!el) return;
+  const rejected = offlineQueueLoad().filter(op => op.rejected);
+  const labels = [...rejected.map(opLabel), ..._directErrors];
+  const show = isAdmin && labels.length > 0;
+  el.classList.toggle('visible', show);
+  if (!show) { el.innerHTML = ''; return; }
+  const canRetry = rejected.some(op => !op.stale);
+  el.innerHTML = `<strong>⚠️ Databáze odmítla uložit změnu</strong>
+    <ul>${labels.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+    ${canRetry
+      ? 'Zkus to znovu. Když to nepomůže, odhlas se a přihlas — změny se pak odešlou samy.'
+      : 'Návštěvníci tuto změnu nevidí. Zkontroluj hodnoty a zadej je znovu.'}
+    <div class="we-actions">
+      ${canRetry ? '<button class="we-main" onclick="offlineQueueFlush()">Zkusit znovu</button>' : ''}
+      <button onclick="dismissRejected()">${canRetry ? 'Zahodit změny' : 'Zavřít'}</button>
+    </div>`;
+}
+
+function dismissRejected() {
+  const q = offlineQueueLoad();
+  if (q.some(op => op.rejected && !op.stale)
+    && !confirm('Opravdu zahodit neuložené změny? Nepůjdou už odeslat.')) return;
+  offlineQueueSave(q.filter(op => !op.rejected));
+  _directErrors = [];
+  updateOfflineQueueDisplay();
 }
 
 // ── ULOŽENÁ LISTINA PRO PRÁCI BEZ INTERNETU ───────────
@@ -4611,7 +4707,7 @@ onValue(ref(db, '.info/connected'), snap => {
     // Obnovení — zavři modal
     document.getElementById('offlineModal').classList.remove('visible');
     // Toast a flush jen pokud je co synchronizovat
-    if (offlineQueueLoad().length > 0) {
+    if (offlineQueueLoad().some(op => !op.stale)) {
       showReconnectToast();
       offlineQueueFlush();
     }
@@ -5295,7 +5391,7 @@ function acquireEditLock() {
     sessionId: SESSION_ID,
     email: auth.currentUser?.email || '',
     ts: serverTimestamp(),
-  });
+  }).catch(e => reportDirectError('Zámek editace', e));
   // Pojistka: při ztrátě spojení (zavření tabu, pád) server zámek smaže sám
   onDisconnect(ref(db, 'editLock')).remove();
 }
@@ -5699,7 +5795,8 @@ function saveTvConfig() {
     }
     pin = views.join(',');
   }
-  set(ref(db, 'tvConfig'), { list, vysledky, projeti, theme, pin });
+  set(ref(db, 'tvConfig'), { list, vysledky, projeti, theme, pin })
+    .catch(e => reportDirectError('Nastavení TV režimu', e));
 }
 
 // ── WAKE LOCK ────────────────────────────────────────
@@ -5817,6 +5914,8 @@ window.toggleTvAccordion = toggleTvAccordion;
 window.toggleSettingsDrawer = toggleSettingsDrawer;
 window.saveTvConfig = saveTvConfig;
 window.copyTvLink   = copyTvLink;
+window.offlineQueueFlush = offlineQueueFlush;
+window.dismissRejected   = dismissRejected;
 window.updateTvModeUI = updateTvModeUI;
 window.toggleProfileAccordion = toggleProfileAccordion;
 window.activateProfile     = activateProfile;
