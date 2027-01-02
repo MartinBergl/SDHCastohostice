@@ -5556,6 +5556,37 @@ document.addEventListener('keydown', e => {
 });
 
 // ── ADMIN PANEL TV REŽIMU ────────────────────────────
+const TV_LINK = 'https://sdhcastohostice.cz/?tv';
+
+// Zkopíruje odkaz na TV režim do schránky. Panel se schválně nepřekresluje,
+// zmizelo by rozepsané a ještě neuložené nastavení.
+async function copyTvLink() {
+  let ok = false;
+  try { await navigator.clipboard.writeText(TV_LINK); ok = true; } catch {
+    // Schránka není povolená nebo ji prohlížeč nezná — starší způsob přes označený text
+    const t = document.createElement('textarea');
+    t.value = TV_LINK;
+    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(t);
+    t.select();
+    try { ok = document.execCommand('copy'); } catch { /* ok zůstane false */ }
+    t.remove();
+  }
+  const btn = document.getElementById('tvCopyBtn');
+  if (!btn) return;
+  if (!ok) {
+    // Aspoň označ adresu, ať stačí Ctrl+C
+    const link = document.getElementById('tvLink');
+    if (link) window.getSelection()?.selectAllChildren(link);
+  }
+  btn.textContent = ok ? '✓ Zkopírováno' : 'Nešlo zkopírovat, stiskni Ctrl+C';
+  clearTimeout(copyTvLink.timer);
+  copyTvLink.timer = setTimeout(() => {
+    const b = document.getElementById('tvCopyBtn');
+    if (b) b.textContent = '📋 Kopírovat odkaz';
+  }, 2500);
+}
+
 function renderTvPanel() {
   const panel = document.getElementById('tvPanel');
   if (!panel) return;
@@ -5585,9 +5616,12 @@ function renderTvPanel() {
     </div>
     <div class="history-body ${wasOpen ? 'open' : ''}" id="tvBody">
       <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;">
+          <span>Adresa pro televizi: <b id="tvLink">${TV_LINK.replace('https://', '')}</b></span>
+          <button type="button" class="admin-btn" id="tvCopyBtn" onclick="copyTvLink()">📋 Kopírovat odkaz</button>
+        </div>
         <div style="font-size:12px;color:var(--sub);line-height:1.5;">
-          Na televizi otevři adresu <b>sdhcastohostice.cz/?tv</b>. U vlastního výběru stránka
-          stojí nahoře po dobu <b>Listina (s)</b>, pak se za <b>Projetí (s)</b> sjede dolů
+          U vlastního výběru stránka stojí nahoře po dobu <b>Listina (s)</b>, pak se za <b>Projetí (s)</b> sjede dolů
           a vrátí se na začátek. Automatická rotace střídá listy po slajdech
           (Listina / Výsledky = délky slajdů). Změny se na televizi projeví okamžitě.
         </div>
@@ -5782,6 +5816,7 @@ window.toggleAnnAccordion = toggleAnnAccordion;
 window.toggleTvAccordion = toggleTvAccordion;
 window.toggleSettingsDrawer = toggleSettingsDrawer;
 window.saveTvConfig = saveTvConfig;
+window.copyTvLink   = copyTvLink;
 window.updateTvModeUI = updateTvModeUI;
 window.toggleProfileAccordion = toggleProfileAccordion;
 window.activateProfile     = activateProfile;
