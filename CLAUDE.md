@@ -39,7 +39,8 @@ a edituje se přímo.
   Pokus zrušený i přes naměřené časy má třetí hodnotu: `[levý, pravý, 'NP']`.
 - `localStorage` admina: `sdh_offline_queue` — zápisy, které Firebase ještě nepotvrdil;
   `sdh_admin_snapshot` — kopie posledního stavu soutěže. Použije se jen při načtení stránky bez internetu,
-  nejvýš 12 hodin stará, a odhlášením se smaže.
+  nejvýš 12 hodin stará, a odhlášením se smaže. `sdh-admin-email` — e-mail posledního přihlášeného admina,
+  předvyplní se do přihlášení a odhlášením se nemaže. Heslo se neukládá nikdy.
 
 ## Pravidla hodnocení — nikdy neměnit bez výslovného zadání
 
@@ -67,6 +68,10 @@ a edituje se přímo.
 - **Escapovat přes `esc()`** všude, kde do HTML vstupuje název družstva, e-mail nebo kategorie.
 - **TV režim (`?tv`) se vždy chová jako návštěvník,** i když je v jiném okně přihlášený admin
   (Firebase sdílí přihlášení mezi okny).
+- **Lišta kategorií (`#catNav`, jen do 700 px)** se skládá z bloků `.category-block` v `renderCatNav()`, kterou volá `renderResults()`.
+  Na mobilu se lepí k hornímu okraji — další lepivý prvek nahoře by se s ní překryl. Při změně její výšky upravit `scroll-margin-top`.
+- **OG tagy pro sdílení** jsou napevno v hlavičce `index.html` i `archiv.html` (roboti nespouští JavaScript), texty proto musí platit pro
+  obě soutěže. Obrázek `images/og-nahled.jpg` (1200×630) při výměně přejmenovat, Facebook si starý drží v mezipaměti.
 - **Service worker (`sw.js`) bere stránky vždy nejdřív ze sítě,** uloženou kopii použije jen bez spojení.
   Po změně `index.html` nebo `archiv.html` se proto verze cache zvyšovat nemusí.
   Při změně verze knihovny (Firebase SDK, xlsx) upravit adresu i v seznamu `EXTRA` v `sw.js`

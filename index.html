@@ -4,6 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SDH-Častohostice</title>
+  <meta name="description" content="Startovní listina, časy a průběžné pořadí družstev živě ze soutěží v Častohosticích." />
+  <!-- Kartička při sdílení odkazu (Facebook, WhatsApp, Messenger). Roboti nespouští
+       JavaScript, texty proto musí být tady v HTML a platit pro obě soutěže.
+       Adresa obrázku musí být úplná. Po výměně obrázku změnit i jeho název,
+       jinak Facebook ukazuje starý z mezipaměti. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="cs_CZ" />
+  <meta property="og:site_name" content="SDH Častohostice" />
+  <meta property="og:url" content="https://sdhcastohostice.cz/" />
+  <meta property="og:title" content="Živé výsledky hasičských soutěží – SDH Častohostice" />
+  <meta property="og:description" content="Startovní listina, časy a průběžné pořadí družstev živě ze soutěží v Častohosticích." />
+  <meta property="og:image" content="https://sdhcastohostice.cz/images/og-nahled.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="SDH Častohostice – živé výsledky hasičských soutěží" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/png" href="images/favicon-32.png" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -2947,6 +2964,7 @@ onAuthStateChanged(auth, user => {
     loadFromFirebase();
   } else {
     document.body.classList.add('admin-mode');
+    rememberAdminEmail(user.email);
     // Přihlášení admina: zruš visitor listenery
     unsubVisitors();
     updateLiveIndicator();
@@ -4617,6 +4635,16 @@ onValue(ref(db, '.info/connected'), snap => {
 });
 
 // ── ADMIN BAR ─────────────────────────────────────────
+// E-mail posledního přihlášeného admina se předvyplní do přihlášení.
+// Zůstává jen v tomto prohlížeči, heslo se neukládá nikdy.
+function rememberAdminEmail(email) {
+  if (!email) return;
+  try { localStorage.setItem('sdh-admin-email', email); } catch { /* bez úložiště se jen nepředvyplní */ }
+}
+function rememberedAdminEmail() {
+  try { return localStorage.getItem('sdh-admin-email') || ''; } catch { return ''; }
+}
+
 function renderAdminBar() {
   const bar = document.getElementById('adminBar');
 
@@ -4692,10 +4720,11 @@ function renderAdminBar() {
       </div>
     `;
   } else {
+    const savedEmail = esc(rememberedAdminEmail());
     bar.innerHTML = `
       <!-- Desktop: přihlašovací pole přímo -->
       <div class="login-inline">
-        <input type="email"    id="adminEmail" class="admin-input" placeholder="Email" autocomplete="email"
+        <input type="email"    id="adminEmail" class="admin-input" placeholder="Email" autocomplete="username" value="${savedEmail}"
           onkeydown="if(event.key==='Enter') document.getElementById('adminPwd').focus()" />
         <input type="password" id="adminPwd"   class="admin-input" placeholder="Heslo" autocomplete="off"
           onkeydown="if(event.key==='Enter') login()" />
@@ -4706,7 +4735,7 @@ function renderAdminBar() {
       <div class="login-mobile">
         <button class="admin-btn" onclick="toggleLoginPopup()">🔓 Přihlásit se</button>
         <div class="login-mobile-popup" id="loginPopup">
-          <input type="email"    id="adminEmailM" class="admin-input" placeholder="Email" autocomplete="email"
+          <input type="email"    id="adminEmailM" class="admin-input" placeholder="Email" autocomplete="username" value="${savedEmail}"
             onkeydown="if(event.key==='Enter') document.getElementById('adminPwdM').focus()" />
           <input type="password" id="adminPwdM"   class="admin-input" placeholder="Heslo" autocomplete="off"
             onkeydown="if(event.key==='Enter') loginMobile()" />
